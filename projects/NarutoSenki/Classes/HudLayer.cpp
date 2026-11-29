@@ -286,19 +286,21 @@ void HudLayer::initHeroInterface()
 	AkaLabel = CCLabelBMFont::create("0", Fonts::Red);
 	AkaLabel->setScale(0.35f);
 
+	// Center the two team scores as one balanced group at the top of the HUD.
+	const float scoreCenterX = winWidth * 0.5f;
 	if (getGameLayer()->playerGroup == Group::Konoha)
 	{
 		KonoLabel->setAnchorPoint(Vec2(1, 1));
 		AkaLabel->setAnchorPoint(Vec2(0, 1));
-		KonoLabel->setPosition(Vec2(winWidth - 42, winHeight - 46));
-		AkaLabel->setPosition(Vec2(winWidth - 32, winHeight - 46));
+		KonoLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 46));
+		AkaLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 46));
 	}
 	else
 	{
 		AkaLabel->setAnchorPoint(Vec2(1, 1));
 		KonoLabel->setAnchorPoint(Vec2(0, 1));
-		AkaLabel->setPosition(Vec2(winWidth - 42, winHeight - 46));
-		KonoLabel->setPosition(Vec2(winWidth - 32, winHeight - 46));
+		AkaLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 46));
+		KonoLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 46));
 	}
 
 	addChild(KonoLabel, 5000);
@@ -306,7 +308,7 @@ void HudLayer::initHeroInterface()
 	auto hengLabel = CCLabelBMFont::create(":", Fonts::Default);
 	hengLabel->setScale(0.5f);
 	hengLabel->setAnchorPoint(Vec2(0.5f, 1));
-	hengLabel->setPosition(Vec2(winWidth - 37, KonoLabel->getPositionY() + 2));
+	hengLabel->setPosition(Vec2(scoreCenterX, KonoLabel->getPositionY() + 2));
 	addChild(hengLabel, 5000);
 
 	auto currentPlayer = getGameLayer()->currentPlayer;
@@ -330,9 +332,10 @@ void HudLayer::initHeroInterface()
 	addChild(expLabel, 5000);
 
 	gameClock = CCLabelBMFont::create("00:00", Fonts::Default);
-	gameClock->setAnchorPoint(Vec2(0.5f, 0));
-	gameClock->setScale(0.4f);
-	gameClock->setPosition(Vec2(mScaleX * 25, 0));
+	// Keep the match timer beside the kill/death (sword/skull) indicators.
+	gameClock->setAnchorPoint(Vec2(1, 1));
+	gameClock->setScale(0.30f);
+	gameClock->setPosition(Vec2(winWidth - 8, winHeight - 46));
 	addChild(gameClock, 5000);
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
@@ -483,8 +486,8 @@ void HudLayer::initHeroInterface()
 	updateGears();
 	miniLayer = Layer::create();
 	miniLayer->setAnchorPoint(Vec2(0, 0));
-	// The marker layer is inset by the same 9 px as the old right-side layout.
-	miniLayer->setPosition(Vec2(9, winHeight - 38));
+	// Slightly shift markers right to align them with the mirrored map artwork.
+	miniLayer->setPosition(Vec2(13, winHeight - 38));
 
 	for (auto tower : getGameLayer()->_TowerArray)
 	{
