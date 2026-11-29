@@ -226,19 +226,16 @@ void HudLayer::initHeroInterface()
 #endif
 
 	// produce status bar
-	status_bar = Sprite::createWithSpriteFrameName("status_bar_bg.png");
-	status_bar->setAnchorPoint(Vec2(0, 0));
-	status_bar->setPosition(Vec2(0, winHeight - status_bar->getContentSize().height));
-	uiBatch->addChild(status_bar);
+	// The character portrait/status panel is intentionally omitted for every character.
+	// Keep the independent gear (+) buttons created by updateGears().
+	status_bar = nullptr;
 
 	status_hpbar = Sprite::createWithSpriteFrameName("status_hpbar.png");
 	status_hpbar->setPosition(Vec2(53, winHeight - 54));
+	status_hpbar->setVisible(false);
 	addChild(status_hpbar, 40);
 
-	status_hpMark = Sprite::createWithSpriteFrameName("status_hpMark.png");
-	status_hpMark->setAnchorPoint(Vec2(0, 0));
-	status_hpMark->setPosition(Vec2(54, winHeight - 105));
-	addChild(status_hpMark, 45);
+	status_hpMark = nullptr;
 
 	Sprite *tmpSprite = Sprite::createWithSpriteFrameName("status_ckrbar.png");
 	status_expbar = ProgressTimer::create(tmpSprite);
@@ -246,6 +243,7 @@ void HudLayer::initHeroInterface()
 	status_expbar->setPercentage(0);
 	status_expbar->setReverseDirection(true);
 	status_expbar->setPosition(Vec2(54, winHeight - 54));
+	status_expbar->setVisible(false);
 	addChild(status_expbar, 50);
 	MenuItem *menu_button = MenuItemSprite::create(Sprite::createWithSpriteFrameName("minimap_bg.png"), nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
 	menu_button->setAnchorPoint(Vec2(1, 1));
@@ -306,13 +304,13 @@ void HudLayer::initHeroInterface()
 
 	auto currentPlayer = getGameLayer()->currentPlayer;
 	auto currCharName = currentPlayer->getName();
-	initGearButton(currCharName);
 
 	hpLabel = CCLabelBMFont::create(currentPlayer->getHP_Value().asString().c_str(), Fonts::Default);
 	hpLabel->setScale(0.35f);
 	hpLabel->setPosition(Vec2(0, winHeight - 54));
 	hpLabel->setAnchorPoint(Vec2(0, 0));
 
+	hpLabel->setVisible(false);
 	addChild(hpLabel, 5000);
 
 	int exp = currentPlayer->getEXP() - ((currentPlayer->getLV() - 1) * 500) / 500;
@@ -321,6 +319,7 @@ void HudLayer::initHeroInterface()
 	expLabel->setPosition(Vec2(94, winHeight - 54));
 	expLabel->setAnchorPoint(Vec2(0.5f, 0));
 
+	expLabel->setVisible(false);
 	addChild(expLabel, 5000);
 
 	gameClock = CCLabelBMFont::create("00:00", Fonts::Default);
@@ -330,8 +329,9 @@ void HudLayer::initHeroInterface()
 	addChild(gameClock, 5000);
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
-	coinLabel->setAnchorPoint(Vec2(0, 0));
-	coinLabel->setPosition(Vec2(121, winHeight - 61));
+	coinLabel->setAnchorPoint(Vec2(1, 1));
+	coinLabel->setScale(0.30f);
+	coinLabel->setPosition(Vec2(winWidth - 12, winHeight - 76));
 
 	addChild(coinLabel, 5000);
 
@@ -1373,11 +1373,7 @@ void HudLayer::updateSkillButtons()
 	if (charName.length() == 0)
 		return;
 
-	// update avator
-	auto avator = Sprite::createWithSpriteFrameName((charName + "_avator.png").c_str());
-	if (avator)
-		gearMenuSprite->setNormalImage(avator);
-
+	// Character portrait UI is disabled for all characters.
 	auto cache = SpriteFrameCache::sharedSpriteFrameCache();
 	SpriteFrame *frame;
 
