@@ -250,7 +250,8 @@ void HudLayer::initHeroInterface()
 	// Move the minimap/pause target to the upper-left. Keep the map in its
 	// natural orientation so marker movement matches the player's direction.
 	Sprite *miniMapBackground = Sprite::createWithSpriteFrameName("minimap_bg.png");
-	miniMapBackground->setFlipX(false);
+	// Mirror only the minimap background; markers/icons remain unflipped.
+	miniMapBackground->setFlipX(true);
 	MenuItem *menu_button = MenuItemSprite::create(miniMapBackground, nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
 	menu_button->setAnchorPoint(Vec2(0, 1));
 	pauseNenu = Menu::create(menu_button, nullptr);
@@ -579,7 +580,8 @@ void HudLayer::updateGears()
 	{
 		gear1Button = ActionButton::create("gearbg.png");
 		gear1Button->setScale(0.5f);
-		const float gearSpacing = gear1Button->getContentSize().width * 0.40f;
+		// Add 5 px between the three circular item/gear buttons below the minimap.
+		const float gearSpacing = gear1Button->getContentSize().width * 0.40f + 5.0f;
 		const float gearCenterX = gear1Button->getContentSize().width * 0.25f;
 		const float gearCenterY = winSize.height - 92 + gear1Button->getContentSize().height * 0.25f;
 		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
