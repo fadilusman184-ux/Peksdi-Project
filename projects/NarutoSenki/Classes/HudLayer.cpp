@@ -57,8 +57,11 @@ void MiniIcon::updateState()
 
 void MiniIcon::updatePosition(Vec2 location)
 {
-	int x = floor(location.x / 32);
-	int y = floor(location.y / 32) * 5;
+	// The minimap is displayed at the upper-left and mirrored horizontally.
+	// Keep every live player/enemy/tower marker aligned with that mirrored map.
+	constexpr int kMiniMapWidth = 112;
+	int x = kMiniMapWidth - static_cast<int>(floor(location.x / 32));
+	int y = static_cast<int>(floor(location.y / 32)) * 5;
 
 	setPosition(Vec2(x, y));
 	getGameLayer()->reorderChild(this, 500);
@@ -245,10 +248,14 @@ void HudLayer::initHeroInterface()
 	status_expbar->setPosition(Vec2(54, winHeight - 54));
 	status_expbar->setVisible(false);
 	addChild(status_expbar, 50);
-	MenuItem *menu_button = MenuItemSprite::create(Sprite::createWithSpriteFrameName("minimap_bg.png"), nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
-	menu_button->setAnchorPoint(Vec2(1, 1));
+	// Move the minimap/pause target to the upper-left. Mirror only its background;
+	// MiniIcon::updatePosition mirrors the live markers to match it.
+	Sprite *miniMapBackground = Sprite::createWithSpriteFrameName("minimap_bg.png");
+	miniMapBackground->setFlipX(true);
+	MenuItem *menu_button = MenuItemSprite::create(miniMapBackground, nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
+	menu_button->setAnchorPoint(Vec2(0, 1));
 	pauseNenu = Menu::create(menu_button, nullptr);
-	pauseNenu->setPosition(Vec2(winWidth, winHeight));
+	pauseNenu->setPosition(Vec2(0, winHeight));
 	addChild(pauseNenu);
 
 	Sprite *killIcon = Sprite::createWithSpriteFrameName("kill_icon.png");
@@ -476,7 +483,8 @@ void HudLayer::initHeroInterface()
 	updateGears();
 	miniLayer = Layer::create();
 	miniLayer->setAnchorPoint(Vec2(0, 0));
-	miniLayer->setPosition(Vec2(winWidth - 112, winHeight - 38));
+	// The marker layer is inset by the same 9 px as the old right-side layout.
+	miniLayer->setPosition(Vec2(9, winHeight - 38));
 
 	for (auto tower : getGameLayer()->_TowerArray)
 	{
@@ -571,7 +579,8 @@ void HudLayer::updateGears()
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
 		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setPosition(Vec2(0, winSize.height - 92));
+		gear1Button->setScale(0.5f);
+		gear1Button->setPosition(Vec2(gear1Button->getContentSize().width * 0.25f, winSize.height - 92 + gear1Button->getContentSize().height * 0.25f));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
 		gear1Button->setABType(GearBtn);
@@ -581,7 +590,8 @@ void HudLayer::updateGears()
 		addChild(gear1Button, 200);
 
 		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setPosition(Vec2(35, winSize.height - 112));
+		gear2Button->setScale(0.5f);
+		gear2Button->setPosition(Vec2(35 + gear2Button->getContentSize().width * 0.25f, winSize.height - 112 + gear2Button->getContentSize().height * 0.25f));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
 		gear2Button->_gearType = GearType::None;
@@ -591,7 +601,8 @@ void HudLayer::updateGears()
 		addChild(gear2Button, 200);
 
 		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setPosition(Vec2(70, winSize.height - 92));
+		gear3Button->setScale(0.5f);
+		gear3Button->setPosition(Vec2(70 + gear3Button->getContentSize().width * 0.25f, winSize.height - 92 + gear3Button->getContentSize().height * 0.25f));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);
 		gear3Button->_gearType = GearType::None;
