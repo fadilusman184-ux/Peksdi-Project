@@ -57,11 +57,10 @@ void MiniIcon::updateState()
 
 void MiniIcon::updatePosition(Vec2 location)
 {
-	// The minimap is displayed at the upper-left and mirrored horizontally.
-	// Keep every live player/enemy/tower marker aligned with that mirrored map.
-	constexpr int kMiniMapWidth = 112;
-	int x = kMiniMapWidth - static_cast<int>(floor(location.x / 32));
-	int y = static_cast<int>(floor(location.y / 32)) * 5;
+	// Keep marker direction identical to the world: moving right moves the
+	// marker right. The minimap background is not horizontally mirrored.
+	const float x = floor(location.x / 32.0f);
+	const float y = floor(location.y / 32.0f) * 5.0f;
 
 	setPosition(Vec2(x, y));
 	getGameLayer()->reorderChild(this, 500);
@@ -248,10 +247,10 @@ void HudLayer::initHeroInterface()
 	status_expbar->setPosition(Vec2(54, winHeight - 54));
 	status_expbar->setVisible(false);
 	addChild(status_expbar, 50);
-	// Move the minimap/pause target to the upper-left. Mirror only its background;
-	// MiniIcon::updatePosition mirrors the live markers to match it.
+	// Move the minimap/pause target to the upper-left. Keep the map in its
+	// natural orientation so marker movement matches the player's direction.
 	Sprite *miniMapBackground = Sprite::createWithSpriteFrameName("minimap_bg.png");
-	miniMapBackground->setFlipX(true);
+	miniMapBackground->setFlipX(false);
 	MenuItem *menu_button = MenuItemSprite::create(miniMapBackground, nullptr, nullptr, this, menu_selector(HudLayer::pauseButtonClick));
 	menu_button->setAnchorPoint(Vec2(0, 1));
 	pauseNenu = Menu::create(menu_button, nullptr);
@@ -580,7 +579,10 @@ void HudLayer::updateGears()
 	{
 		gear1Button = ActionButton::create("gearbg.png");
 		gear1Button->setScale(0.5f);
-		gear1Button->setPosition(Vec2(gear1Button->getContentSize().width * 0.25f, winSize.height - 92 + gear1Button->getContentSize().height * 0.25f));
+		const float gearSpacing = gear1Button->getContentSize().width * 0.40f;
+		const float gearCenterX = gear1Button->getContentSize().width * 0.25f;
+		const float gearCenterY = winSize.height - 92 + gear1Button->getContentSize().height * 0.25f;
+		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
 		gear1Button->setABType(GearBtn);
@@ -591,7 +593,7 @@ void HudLayer::updateGears()
 
 		gear2Button = ActionButton::create("gearbg.png");
 		gear2Button->setScale(0.5f);
-		gear2Button->setPosition(Vec2(35 + gear2Button->getContentSize().width * 0.25f, winSize.height - 112 + gear2Button->getContentSize().height * 0.25f));
+		gear2Button->setPosition(Vec2(gearCenterX + gearSpacing, gearCenterY));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
 		gear2Button->_gearType = GearType::None;
@@ -602,7 +604,7 @@ void HudLayer::updateGears()
 
 		gear3Button = ActionButton::create("gearbg.png");
 		gear3Button->setScale(0.5f);
-		gear3Button->setPosition(Vec2(70 + gear3Button->getContentSize().width * 0.25f, winSize.height - 92 + gear3Button->getContentSize().height * 0.25f));
+		gear3Button->setPosition(Vec2(gearCenterX + gearSpacing * 2.0f, gearCenterY));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);
 		gear3Button->_gearType = GearType::None;
