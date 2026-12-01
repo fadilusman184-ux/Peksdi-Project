@@ -260,24 +260,24 @@ void HudLayer::initHeroInterface()
 
 	Sprite *killIcon = Sprite::createWithSpriteFrameName("kill_icon.png");
 	killIcon->setAnchorPoint(Vec2(0, 1));
-	killIcon->setPosition(Vec2(winWidth - 114, winHeight - 46));
+	killIcon->setPosition(Vec2(winWidth - 114, winHeight - 30));
 	addChild(killIcon, 5000);
 
 	killLabel = CCLabelBMFont::create("0", Fonts::Default);
 	killLabel->setScale(0.26f);
 	killLabel->setAnchorPoint(Vec2(0, 1));
-	killLabel->setPosition(Vec2(killIcon->getPositionX() + killIcon->getContentSize().width / 2 + 5, winHeight - 56));
+	killLabel->setPosition(Vec2(killIcon->getPositionX() + killIcon->getContentSize().width / 2 + 5, winHeight - 40));
 	addChild(killLabel, 5001);
 
 	Sprite *deadIcon = Sprite::createWithSpriteFrameName("dead_icon.png");
 	deadIcon->setAnchorPoint(Vec2(0, 1));
-	deadIcon->setPosition(Vec2(winWidth - 114 + 26, winHeight - 47));
+	deadIcon->setPosition(Vec2(winWidth - 88, winHeight - 30));
 	addChild(deadIcon, 5000);
 
 	deadLabel = CCLabelBMFont::create("0", Fonts::Default);
 	deadLabel->setScale(0.26f);
 	deadLabel->setAnchorPoint(Vec2(0, 1));
-	deadLabel->setPosition(Vec2(deadIcon->getPositionX() + deadIcon->getContentSize().width / 2 + 5, winHeight - 56));
+	deadLabel->setPosition(Vec2(deadIcon->getPositionX() + deadIcon->getContentSize().width / 2 + 5, winHeight - 40));
 	addChild(deadLabel, 5001);
 
 	KonoLabel = CCLabelBMFont::create("0", Fonts::Blue);
@@ -292,15 +292,15 @@ void HudLayer::initHeroInterface()
 	{
 		KonoLabel->setAnchorPoint(Vec2(1, 1));
 		AkaLabel->setAnchorPoint(Vec2(0, 1));
-		KonoLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 46));
-		AkaLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 46));
+		KonoLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 36));
+		AkaLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 36));
 	}
 	else
 	{
 		AkaLabel->setAnchorPoint(Vec2(1, 1));
 		KonoLabel->setAnchorPoint(Vec2(0, 1));
-		AkaLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 46));
-		KonoLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 46));
+		AkaLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 36));
+		KonoLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 36));
 	}
 
 	addChild(KonoLabel, 5000);
@@ -335,7 +335,7 @@ void HudLayer::initHeroInterface()
 	// Keep the match timer beside the kill/death (sword/skull) indicators.
 	gameClock->setAnchorPoint(Vec2(1, 1));
 	gameClock->setScale(0.30f);
-	gameClock->setPosition(Vec2(winWidth - 8, winHeight - 46));
+	gameClock->setPosition(Vec2(winWidth - 8, winHeight - 60));
 	addChild(gameClock, 5000);
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
@@ -486,8 +486,8 @@ void HudLayer::initHeroInterface()
 	updateGears();
 	miniLayer = Layer::create();
 	miniLayer->setAnchorPoint(Vec2(0, 0));
-	// Slightly shift markers right to align them with the mirrored map artwork.
-	miniLayer->setPosition(Vec2(13, winHeight - 38));
+	// Fine-adjust all minimap player, enemy, and tower markers slightly to the right.
+	miniLayer->setPosition(Vec2(16, winHeight - 38));
 
 	for (auto tower : getGameLayer()->_TowerArray)
 	{

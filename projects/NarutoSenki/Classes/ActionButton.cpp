@@ -305,7 +305,7 @@ void ActionButton::setMarkSprite(const char *mark)
 		{
 			gearSign = Sprite::createWithSpriteFrameName("gearsign.png");
 			gearSign->setScale(0.5f); // Reduce the plus/gear sign by 50% without resizing the gear button.
-			gearSign->setPosition(Vec2(getPositionX() + 17, getPositionY() + 17));
+			gearSign->setPosition(Vec2(getPositionX() + getContentSize().width * getScale() * 0.5f, getPositionY() + getContentSize().height * getScale() * 0.5f));
 			_delegate->addChild(gearSign, 500);
 		}
 	}
