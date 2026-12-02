@@ -260,25 +260,45 @@ void HudLayer::initHeroInterface()
 
 	Sprite *killIcon = Sprite::createWithSpriteFrameName("kill_icon.png");
 	killIcon->setAnchorPoint(Vec2(0, 1));
-	killIcon->setPosition(Vec2(winWidth - 94, winHeight - 30));
 	addChild(killIcon, 5000);
 
 	killLabel = CCLabelBMFont::create("0", Fonts::Default);
 	killLabel->setScale(0.26f);
 	killLabel->setAnchorPoint(Vec2(0, 1));
-	killLabel->setPosition(Vec2(killIcon->getPositionX() + killIcon->getContentSize().width / 2 + 5, winHeight - 40));
 	addChild(killLabel, 5001);
 
 	Sprite *deadIcon = Sprite::createWithSpriteFrameName("dead_icon.png");
 	deadIcon->setAnchorPoint(Vec2(0, 1));
-	deadIcon->setPosition(Vec2(winWidth - 68, winHeight - 30));
 	addChild(deadIcon, 5000);
 
 	deadLabel = CCLabelBMFont::create("0", Fonts::Default);
 	deadLabel->setScale(0.26f);
 	deadLabel->setAnchorPoint(Vec2(0, 1));
-	deadLabel->setPosition(Vec2(deadIcon->getPositionX() + deadIcon->getContentSize().width / 2 + 5, winHeight - 40));
 	addChild(deadLabel, 5001);
+
+	// Right-align the complete kill/death group to the same screen edge as
+	// the match timer. Include the scaled label widths so the numbers stay
+	// visible instead of extending beyond the right side of the screen.
+	const float kdaGap = 3.0f;
+	const float killIconWidth = killIcon->getContentSize().width;
+	const float killTextWidth = killLabel->getContentSize().width * killLabel->getScaleX();
+	const float deadIconWidth = deadIcon->getContentSize().width;
+	const float deadTextWidth = deadLabel->getContentSize().width * deadLabel->getScaleX();
+	// The HUD timer is rendered about 90 screen pixels farther right than
+	// the previous KDA group on this device. Apply the same rightward offset
+	// to the entire KDA row so its final digit lines up with the timer edge.
+	const float kdaRightOffset = 90.0f;
+	float kdaX = winWidth - 8.0f + kdaRightOffset -
+		(killIconWidth + kdaGap + killTextWidth + kdaGap +
+		 deadIconWidth + kdaGap + deadTextWidth);
+
+	killIcon->setPosition(Vec2(kdaX, winHeight - 30));
+	kdaX += killIconWidth + kdaGap;
+	killLabel->setPosition(Vec2(kdaX, winHeight - 40));
+	kdaX += killTextWidth + kdaGap;
+	deadIcon->setPosition(Vec2(kdaX, winHeight - 30));
+	kdaX += deadIconWidth + kdaGap;
+	deadLabel->setPosition(Vec2(kdaX, winHeight - 40));
 
 	KonoLabel = CCLabelBMFont::create("0", Fonts::Blue);
 	KonoLabel->setScale(0.35f);
