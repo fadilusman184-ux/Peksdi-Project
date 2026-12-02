@@ -260,7 +260,7 @@ void HudLayer::initHeroInterface()
 
 	Sprite *killIcon = Sprite::createWithSpriteFrameName("kill_icon.png");
 	killIcon->setAnchorPoint(Vec2(0, 1));
-	killIcon->setPosition(Vec2(winWidth - 114, winHeight - 30));
+	killIcon->setPosition(Vec2(winWidth - 94, winHeight - 30));
 	addChild(killIcon, 5000);
 
 	killLabel = CCLabelBMFont::create("0", Fonts::Default);
@@ -271,7 +271,7 @@ void HudLayer::initHeroInterface()
 
 	Sprite *deadIcon = Sprite::createWithSpriteFrameName("dead_icon.png");
 	deadIcon->setAnchorPoint(Vec2(0, 1));
-	deadIcon->setPosition(Vec2(winWidth - 88, winHeight - 30));
+	deadIcon->setPosition(Vec2(winWidth - 68, winHeight - 30));
 	addChild(deadIcon, 5000);
 
 	deadLabel = CCLabelBMFont::create("0", Fonts::Default);
@@ -292,15 +292,15 @@ void HudLayer::initHeroInterface()
 	{
 		KonoLabel->setAnchorPoint(Vec2(1, 1));
 		AkaLabel->setAnchorPoint(Vec2(0, 1));
-		KonoLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 36));
-		AkaLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 36));
+		KonoLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 31));
+		AkaLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 31));
 	}
 	else
 	{
 		AkaLabel->setAnchorPoint(Vec2(1, 1));
 		KonoLabel->setAnchorPoint(Vec2(0, 1));
-		AkaLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 36));
-		KonoLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 36));
+		AkaLabel->setPosition(Vec2(scoreCenterX - 8, winHeight - 31));
+		KonoLabel->setPosition(Vec2(scoreCenterX + 8, winHeight - 31));
 	}
 
 	addChild(KonoLabel, 5000);
@@ -340,7 +340,7 @@ void HudLayer::initHeroInterface()
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
 	coinLabel->setAnchorPoint(Vec2(1, 1));
-	coinLabel->setScale(0.30f);
+	coinLabel->setScale(1.20f);
 	coinLabel->setPosition(Vec2(winWidth - 12, winHeight - 76));
 
 	addChild(coinLabel, 5000);
@@ -586,7 +586,7 @@ void HudLayer::updateGears()
 		// Add 5 px between the three circular item/gear buttons below the minimap.
 		const float gearSpacing = gear1Button->getContentSize().width * 0.40f + 5.0f;
 		const float gearCenterX = gear1Button->getContentSize().width * 0.25f;
-		const float gearCenterY = winSize.height - 92 + gear1Button->getContentSize().height * 0.25f;
+		const float gearCenterY = winSize.height - 82 + gear1Button->getContentSize().height * 0.25f;
 		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
