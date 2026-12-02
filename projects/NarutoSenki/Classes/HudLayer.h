@@ -79,7 +79,6 @@ public:
 	CCLabelBMFont *gameClock;
 	Menu *pauseNenu;
 	Menu *gearMenu;
-	Menu *recallMenu = nullptr;
 
 	Layer *miniLayer;
 	JoyStick *_joyStick;
@@ -96,7 +95,6 @@ public:
 	void gearButtonClick(GearType type);
 	void attackButtonRelease();
 	void pauseButtonClick(Ref *sender);
-	void recallButtonClick(Ref *sender);
 	void gearButtonClick(Ref *sender);
 	void setReport(const string &slayer, const string &dead, uint32_t killNum);
 	void setReportCache();

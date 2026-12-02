@@ -243,12 +243,6 @@ void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &att
 
 void CharacterBase::update(float dt)
 {
-	// AI can retreat to its own team spawn when critically low on health.
-	if (_isAI && !_isRecalling && (_state == State::IDLE || _state == State::WALK) && getHpPercent() <= 0.25f && (_spawnPoint.x != 0.0f || _spawnPoint.y != 0.0f))
-	{
-		startRecall();
-	}
-
 	if (_healBuffEffect)
 	{
 		_healBuffEffect->setPositionX(getContentSize().width / 2 + (_isFlipped ? 2 : -2));
@@ -3656,7 +3650,6 @@ float CharacterBase::getHpPercent()
 
 void CharacterBase::attack(ABType type)
 {
-	if (_isRecalling) cancelRecall();
 	if (isPlayer() && type == NAttack)
 	{
 		if (!getGameLayer()->getSkillFinish() && !_isOnlySkillLocked)
@@ -3964,7 +3957,6 @@ void CharacterBase::idle()
 
 void CharacterBase::walk(Vec2 direction)
 {
-	if (_isRecalling) cancelRecall();
 	if (_state == State::IDLE || _state == State::WALK || (_state == State::NATTACK && isNotPlayer()))
 	{
 		isHurtingTower = false;
@@ -4026,63 +4018,8 @@ void CharacterBase::walk(Vec2 direction)
 	}
 }
 
-
-void CharacterBase::startRecall()
-{
-	if (_isRecalling || _state == State::DEAD || (_spawnPoint.x == 0.0f && _spawnPoint.y == 0.0f)) return;
-	_isRecalling = true;
-	_recallSeconds = 5;
-	_velocity = Vec2::ZERO;
-	stopAllActions();
-	idle();
-	if (_recallLabel) _recallLabel->removeFromParent();
-	_recallLabel = CCLabelBMFont::create("5", Fonts::Default);
-	if (_recallLabel)
-	{
-		_recallLabel->setScale(0.8f);
-		_recallLabel->setPosition(Vec2(getContentSize().width * 0.5f, getContentSize().height + 24));
-		addChild(_recallLabel, 9000);
-	}
-	schedule(schedule_selector(CharacterBase::updateRecall), 1.0f, 4, 0.0f);
-}
-
-void CharacterBase::cancelRecall()
-{
-	if (!_isRecalling) return;
-	_isRecalling = false;
-	unschedule(schedule_selector(CharacterBase::updateRecall));
-	if (_recallLabel)
-	{
-		_recallLabel->removeFromParent();
-		_recallLabel = nullptr;
-	}
-	_velocity = Vec2::ZERO;
-	if (_state != State::DEAD) idle();
-}
-
-void CharacterBase::updateRecall(float dt)
-{
-	if (!_isRecalling || _state == State::DEAD) { cancelRecall(); return; }
-	--_recallSeconds;
-	if (_recallLabel) _recallLabel->setString(format("%d", MAX(0, _recallSeconds)).c_str());
-	if (_recallSeconds <= 0)
-	{
-		_isRecalling = false;
-		unschedule(schedule_selector(CharacterBase::updateRecall));
-		if (_recallLabel) { _recallLabel->removeFromParent(); _recallLabel = nullptr; }
-		stopAllActions();
-		_velocity = Vec2::ZERO;
-		_originY = 0;
-		setPosition(_spawnPoint);
-		getGameLayer()->reorderChild(this, -getPositionY());
-		CCNotificationCenter::sharedNotificationCenter()->postNotification("updateMap", this);
-		idle();
-	}
-}
-
 bool CharacterBase::hurt()
 {
-	if (_isRecalling) cancelRecall();
 	if (_state != State::SATTACK &&
 		_state != State::JUMP &&
 		_state != State::OATTACK &&
@@ -4144,7 +4081,6 @@ bool CharacterBase::hurt()
 
 bool CharacterBase::hardHurt(int delayTime, bool isHurtAction, bool isCatch, bool isStick, bool isStun)
 {
-	if (_isRecalling) cancelRecall();
 	if ((_state != State::JUMP || isStick) &&
 		_state != State::O2ATTACK &&
 		(_state != State::FLOAT || isStick) &&
