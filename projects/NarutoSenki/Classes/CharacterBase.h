@@ -274,6 +274,12 @@ public:
 	bool				checkHasMovement();
 
 	void				idle();
+	void				startRecall();
+	void				cancelRecall();
+	void				updateRecall(float dt);
+	bool				_isRecalling = false;
+	int				_recallSeconds = 0;
+	CCLabelBMFont*	_recallLabel = nullptr;
 	void				walk(Vec2 direction);
 	void				attack(ABType type);
 	void				sAttack(ABType type);

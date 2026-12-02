@@ -716,6 +716,7 @@ void GameLayer::JoyStickRelease()
 
 void GameLayer::JoyStickUpdate(Vec2 direction)
 {
+	if (currentPlayer && currentPlayer->_isRecalling) currentPlayer->cancelRecall();
 	if (!ougisChar)
 	{
 		// CCLOG("x:%f,y:%f",direction.x,direction.y);
@@ -725,6 +726,7 @@ void GameLayer::JoyStickUpdate(Vec2 direction)
 
 void GameLayer::attackButtonClick(ABType type)
 {
+	if (currentPlayer && currentPlayer->_isRecalling) currentPlayer->cancelRecall();
 	if (type == NAttack)
 	{
 		_isAttackButtonRelease = false;

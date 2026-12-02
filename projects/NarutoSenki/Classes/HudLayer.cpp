@@ -106,6 +106,7 @@ HudLayer::HudLayer()
 	uiBatch = nullptr;
 	miniLayer = nullptr;
 	_joyStick = nullptr;
+	recallMenu = nullptr;
 
 	reportSPCSprite = nullptr;
 
@@ -449,6 +450,18 @@ void HudLayer::initHeroInterface()
 	skill3Button->setPosition(Vec2(winWidth - 44, 8 + nAttackButton->getContentSize().height + 8));
 	skill4Button->setPosition(Vec2(skill1Button->getPositionX() - skill4Button->getContentSize().width - 8, 2));
 	skill5Button->setPosition(Vec2(skill4Button->getPositionX() - skill5Button->getContentSize().width - 8, 2));
+	// Recall button reuses an existing skill icon so custom characters need no new asset.
+	{
+		Sprite *recallIcon = Sprite::createWithSpriteFrameName("skill_freeze.png");
+		if (recallIcon)
+		{
+			MenuItemSprite *recallItem = MenuItemSprite::create(recallIcon, nullptr, nullptr, this, menu_selector(HudLayer::recallButtonClick));
+			recallMenu = Menu::create(recallItem, nullptr);
+			recallMenu->setPosition(Vec2(skill5Button->getPositionX() - skill5Button->getContentSize().width - 8, skill5Button->getPositionY()));
+			recallMenu->setTouchPriority(5);
+			uiBatch->addChild(recallMenu, 100);
+		}
+	}
 
 	item1Button->setPosition(Vec2(8, skill3Button->getPositionY() + skill3Button->getContentSize().height));
 	item2Button->setPosition(Vec2(winWidth - 44, skill3Button->getPositionY() + skill3Button->getContentSize().height + 8));
@@ -474,6 +487,7 @@ void HudLayer::initHeroInterface()
 	skill4Button->setScale(DESKTOP_UI_SCALE);
 	skill5Button->setPosition(Vec2(winWidth / 2 + (width + 8) * 2, 2));
 	skill5Button->setScale(DESKTOP_UI_SCALE);
+	if (recallMenu) recallMenu->setPosition(Vec2(skill5Button->getPositionX() - skill5Button->getContentSize().width * DESKTOP_UI_SCALE - 8, skill5Button->getPositionY()));
 
 	item1Button->setScale(DESKTOP_UI_SCALE);
 	item2Button->setScale(DESKTOP_UI_SCALE);
@@ -1179,6 +1193,17 @@ void HudLayer::pauseButtonClick(Ref *sender)
 	getGameLayer()->onPause();
 }
 
+void HudLayer::recallButtonClick(Ref *sender)
+{
+	auto player = getGameLayer()->currentPlayer;
+	if (player)
+	{
+		// Re-pressing Recall restarts its countdown/effect sequence from the beginning.
+		if (player->_isRecalling) player->cancelRecall();
+		player->startRecall();
+	}
+}
+
 void HudLayer::gearButtonClick(Ref *sender)
 {
 	if (!_isAllButtonLocked)
@@ -1395,6 +1420,7 @@ void HudLayer::setSkillButtons(bool isVisable)
 	skill3Button->setVisible(isVisable);
 	skill4Button->setVisible(isVisable);
 	skill5Button->setVisible(isVisable);
+	if (recallMenu) recallMenu->setVisible(isVisable);
 	// items
 	item1Button->setVisible(isVisable);
 	item2Button->setVisible(isVisable);
