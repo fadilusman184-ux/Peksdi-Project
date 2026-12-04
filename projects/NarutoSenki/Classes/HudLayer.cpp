@@ -284,10 +284,9 @@ void HudLayer::initHeroInterface()
 	const float killTextWidth = killLabel->getContentSize().width * killLabel->getScaleX();
 	const float deadIconWidth = deadIcon->getContentSize().width;
 	const float deadTextWidth = deadLabel->getContentSize().width * deadLabel->getScaleX();
-	// The HUD timer is rendered about 90 screen pixels farther right than
-	// the previous KDA group on this device. Apply the same rightward offset
-	// to the entire KDA row so its final digit lines up with the timer edge.
-	const float kdaRightOffset = 90.0f;
+	// Align the right edge of the complete K/D group with the timer's
+	// right anchor. A positive offset pushed the labels beyond the screen.
+	const float kdaRightOffset = 0.0f;
 	float kdaX = winWidth - 8.0f + kdaRightOffset -
 		(killIconWidth + kdaGap + killTextWidth + kdaGap +
 		 deadIconWidth + kdaGap + deadTextWidth);
