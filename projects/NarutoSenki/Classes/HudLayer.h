@@ -61,9 +61,6 @@ public:
 	ActionButton *gear1Button;
 	ActionButton *gear2Button;
 	ActionButton *gear3Button;
-	ActionButton *gear4Button;
-	ActionButton *gear5Button;
-	ActionButton *gear6Button;
 	Sprite *reportSprite;
 	Sprite *reportSPCSprite;
 

@@ -118,9 +118,6 @@ HudLayer::HudLayer()
 	gear1Button = nullptr;
 	gear2Button = nullptr;
 	gear3Button = nullptr;
-	gear4Button = nullptr;
-	gear5Button = nullptr;
-	gear6Button = nullptr;
 	gearMenu = nullptr;
 
 	item1Button = nullptr;
@@ -602,69 +599,64 @@ void HudLayer::addMapIcon()
 
 void HudLayer::updateGears()
 {
-	// Six inventory slots arranged in two rows of three.
-	// The three special active abilities (Gear00/03/06) continue to be
-	// mirrored to item2/item3/item4 below, preserving their existing controls.
-	if (!gear1Button)
+	if (!gear1Button && !gear2Button && !gear3Button)
 	{
-		const float gearSpacing = 34.0f;
-		const float gearCenterX = 18.0f;
-		const float gearCenterY = winSize.height - 82.0f;
-		ActionButton **buttons[] = {
-			&gear1Button, &gear2Button, &gear3Button,
-			&gear4Button, &gear5Button, &gear6Button
-		};
+		gear1Button = ActionButton::create("gearbg.png");
+		gear1Button->setScale(0.5f);
+		// Add 5 px between the three circular item/gear buttons below the minimap.
+		const float gearSpacing = gear1Button->getContentSize().width * 0.40f + 5.0f;
+		const float gearCenterX = gear1Button->getContentSize().width * 0.25f;
+		const float gearCenterY = winSize.height - 82 + gear1Button->getContentSize().height * 0.25f;
+		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
+		gear1Button->setDelegate(this);
+		gear1Button->setCD(15000);
+		gear1Button->setABType(GearBtn);
 
-		for (int i = 0; i < 6; ++i)
-		{
-			ActionButton *button = ActionButton::create("gearbg.png");
-			if (!button)
-				continue;
-			button->setScale(0.5f);
-			button->setPosition(Vec2(gearCenterX + gearSpacing * (i % 3),
-									 gearCenterY - gearSpacing * (i / 3)));
-			button->setDelegate(this);
-			button->setCD(15000);
-			button->setABType(GearBtn);
-			button->setMarkSprite("gear_freeze.png");
-			button->_gearType = GearType::None;
-			addChild(button, 200);
-			*buttons[i] = button;
-		}
+		gear1Button->setMarkSprite("gear_freeze.png");
+		gear1Button->_gearType = GearType::None;
+		addChild(gear1Button, 200);
+
+		gear2Button = ActionButton::create("gearbg.png");
+		gear2Button->setScale(0.5f);
+		gear2Button->setPosition(Vec2(gearCenterX + gearSpacing, gearCenterY));
+		gear2Button->setDelegate(this);
+		gear2Button->setCD(15000);
+		gear2Button->_gearType = GearType::None;
+		gear2Button->setABType(GearBtn);
+		gear2Button->setMarkSprite("gear_freeze.png");
+
+		addChild(gear2Button, 200);
+
+		gear3Button = ActionButton::create("gearbg.png");
+		gear3Button->setScale(0.5f);
+		gear3Button->setPosition(Vec2(gearCenterX + gearSpacing * 2.0f, gearCenterY));
+		gear3Button->setCD(15000);
+		gear3Button->setDelegate(this);
+		gear3Button->_gearType = GearType::None;
+
+		gear3Button->setABType(GearBtn);
+		gear3Button->setMarkSprite("gear_freeze.png");
+		addChild(gear3Button, 200);
+
+		return;
 	}
 
-	ActionButton *buttons[] = {
-		gear1Button, gear2Button, gear3Button,
-		gear4Button, gear5Button, gear6Button
-	};
-	for (int i = 0; i < 6; ++i)
-	{
-		if (buttons[i])
-		{
-			buttons[i]->_gearType = GearType::None;
-			// Clear stale gear icon children before rebuilding the inventory view.
-			auto children = buttons[i]->getChildren();
-			if (children)
-			{
-				Vector<Node *> removeList;
-				for (auto child : children)
-					removeList.pushBack(child);
-				for (auto child : removeList)
-					child->removeFromParent();
-			}
-		}
-	}
-
-	int slot = 0;
+	int i = 0;
 	for (auto gear : getGameLayer()->currentPlayer->getGearArray())
 	{
-		if (slot < 6 && buttons[slot])
+		if (gear != gear1Button->_gearType && i == 0)
 		{
-			buttons[slot]->setGearType(gear);
-			++slot;
+			gear1Button->setGearType(gear);
+		}
+		else if (gear != gear2Button->_gearType && i == 1)
+		{
+			gear2Button->setGearType(gear);
+		}
+		else if (gear != gear3Button->_gearType && i == 2)
+		{
+			gear3Button->setGearType(gear);
 		}
 
-		// Keep the existing dedicated quick-use buttons for active gear.
 		if (gear == GearType::Gear06 && getItem2Button()->_gearType == GearType::None)
 		{
 			getItem2Button()->_gearType = gear;
@@ -683,6 +675,8 @@ void HudLayer::updateGears()
 			getItem4Button()->_gearType = gear;
 			getItem4Button()->_isLock = false;
 		}
+
+		i++;
 	}
 }
 

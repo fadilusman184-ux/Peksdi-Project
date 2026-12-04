@@ -60,9 +60,9 @@ void GearButton::setBtnType(GearType type, GearButtonType btnType, bool isBuyed)
 		addChild(gearIcon);
 	}
 
-	_isBuyed = isBuyed;
 	if (isBuyed)
 	{
+		_isBuyed = true;
 		soIcon = Sprite::createWithSpriteFrameName("gear_so.png");
 		soIcon->setPosition(Vec2(getContentSize().width / 2, getContentSize().height / 2));
 		addChild(soIcon);
