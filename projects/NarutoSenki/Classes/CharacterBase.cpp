@@ -6,6 +6,7 @@
 #include "MyUtils/CCShake.h"
 #include "Systems/CommandSystem.hpp"
 #include "Utils/Debug/UnitDebug.hpp"
+#include <algorithm>
 
 CharacterBase::CharacterBase()
 {
@@ -1645,7 +1646,9 @@ bool CharacterBase::setGear(GearType type)
 	else
 		gearCost = 1000;
 
-	if (getGearArray().size() <= 2 && getCoin() >= gearCost)
+	if (type != GearType::None && getGearArray().size() < 6 &&
+		std::find(getGearArray().begin(), getGearArray().end(), type) == getGearArray().end() &&
+		getCoin() >= gearCost)
 	{
 		getGearArray().push_back(type);
 
