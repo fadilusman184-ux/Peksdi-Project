@@ -11,9 +11,10 @@ GameOver::GameOver()
 
 GameOver::~GameOver()
 {
-	AnimationCache::purgeSharedAnimationCache();
-	SpriteFrameCache::sharedSpriteFrameCache()->removeUnusedSpriteFrames();
-	TextureCache::sharedTextureCache()->removeUnusedTextures();
+	// Result is a temporary overlay over the gameplay scene. Do not purge
+	// shared animation, sprite-frame, or texture caches here: the gameplay
+	// scene is still on the Director stack while this layer is destroyed,
+	// and other scenes may already be preparing to reuse those resources.
 }
 
 bool GameOver::init(RenderTexture *snapshoot)
