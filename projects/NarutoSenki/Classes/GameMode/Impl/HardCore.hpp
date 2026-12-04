@@ -8,15 +8,15 @@ public:
 	{
 		CCLOG("Enter HardCore mode.");
 
-		Cheats = 7; // Use 4 vs 4 map position
+		Cheats = 7; // Use 5 vs 5 map position
 		gd.enableGear = false;
 		gd.isHardCore = true;
-		gd.use4v4SpawnLayout = true;
+		gd.use5v5SpawnLayout = true;
 	}
 
 	void onInitHeros()
 	{
-		initHeros(4, 4);
+		initHeros(5, 5);
 	}
 
 	void onGameStart()
