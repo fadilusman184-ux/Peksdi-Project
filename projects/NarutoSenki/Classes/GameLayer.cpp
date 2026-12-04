@@ -877,7 +877,9 @@ void GameLayer::onLeft()
 		return;
 	}
 
-	CCNotificationCenter::sharedNotificationCenter()->purgeNotificationCenter();
+	// Do not purge the process-wide notification center here. Character and
+	// HUD objects unregister their own observers as they are destroyed; a
+	// global purge can invalidate observers belonging to the menu/next scene.
 
 	CCArray *childArray = getChildren();
 	Ref *pObject;
@@ -935,16 +937,12 @@ void GameLayer::onLeft()
 	removeSprites("UI.plist");
 	removeSprites("Map.plist");
 
-	// Keep the audio engine alive in Boss mode: the Lua menu is entered
-	// immediately after this cleanup and plays menu sounds on the same engine.
-	if (getGameMode() == GameMode::Boss)
-	{
-		SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
-	}
-	else
-	{
-		SimpleAudioEngine::sharedEngine()->end();
-	}
+	// Keep the shared audio engine alive for every mode. The menu is entered
+	// immediately after this cleanup and may play UI sounds or start menu
+	// music. Calling end() here destroys the shared engine during a scene
+	// transition and can leave the next scene with an invalid audio instance.
+	SimpleAudioEngine::sharedEngine()->stopAllEffects();
+	SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
 
 	lua_call_func(UiFlowKeys::kOnGameOver);
 }
