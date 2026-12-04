@@ -282,15 +282,9 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 {
-	// Character arrays can contain repeated entries (and may contain a null
-	// slot during teardown). Ignore nulls and unload each character only once.
-	vector<string> unloadVector;
-	unloadVector.reserve(players.size());
+	vector<string> unloadVector(players.size());
 	for (auto player : players)
 	{
-		if (!player)
-			continue;
-
 		auto name = player->getName();
 		if (std::find(unloadVector.begin(), unloadVector.end(), name) == unloadVector.end())
 		{
