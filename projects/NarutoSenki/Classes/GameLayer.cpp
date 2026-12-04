@@ -152,6 +152,7 @@ bool GameLayer::init()
 	_isHardCoreGame = gd.isHardCore;
 	_isRandomChar = gd.isRandomChar;
 	is4V4Mode = gd.use4v4SpawnLayout;
+	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
 	return Layer::init();
@@ -304,9 +305,37 @@ void GameLayer::initHeros()
 	}
 	CCArray *objectArray = group->getObjects();
 
-	// 4v4 spawn layout
-	if (is4V4Mode)
+	// 5v5 uses dedicated spawn coordinates because the original maps only
+	// define three TMX spawn objects per side.
+	if (is5V5Mode)
 	{
+		int konohaSlot = 0;
+		int akatsukiSlot = 0;
+		int charId = 1;
+		for (auto &data : herosDataVector)
+		{
+			if (data.isInit)
+				continue;
+
+			int slot = 0;
+			Vec2 spawn;
+			if (data.group == Group::Konoha)
+			{
+				slot = konohaSlot++;
+				spawn = Vec2(432 + slot * 92, 80 + (slot % 2) * 12);
+			}
+			else
+			{
+				slot = akatsukiSlot++;
+				spawn = Vec2(2608 - slot * 92, 80 + (slot % 2) * 12);
+			}
+			data.setSpawnPoint(spawn);
+			addHero(data, charId++);
+		}
+	}
+	else if (is4V4Mode)
+	{
+		// Preserve the original extended spawn arrangement used by Clone mode.
 		auto &hero1 = herosDataVector.at(0);
 		auto &hero5 = herosDataVector.at(4);
 
@@ -315,44 +344,66 @@ void GameLayer::initHeros()
 
 		hero5.setSpawnPoint(getCustomSpawnPoint(hero5));
 		addHero(hero5, 5);
-	}
 
-	int i = 0;
-	for (auto &data : herosDataVector)
-	{
-		if (data.isInit)
-			continue;
-
-		int mapPos = i;
-		if (data.group == Group::Akatsuki)
+		int i = 0;
+		for (auto &data : herosDataVector)
 		{
-			if (mapPos <= MapPosCount - 1)
-				mapPos += MapPosCount;
-		}
-		else
-		{
-			if (mapPos > MapPosCount - 1)
-				mapPos -= MapPosCount;
-		}
+			if (data.isInit)
+				continue;
 
-		Ref *mapObject = objectArray->objectAtIndex(mapPos);
-		auto mapdict = (CCDictionary *)mapObject;
-		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
-		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
-		data.setSpawnPoint(Vec2(x, y));
+			int mapPos = i;
+			if (data.group == Group::Akatsuki)
+			{
+				if (mapPos <= MapPosCount - 1)
+					mapPos += MapPosCount;
+			}
+			else
+			{
+				if (mapPos > MapPosCount - 1)
+					mapPos -= MapPosCount;
+			}
 
-		if (is4V4Mode)
-		{
+			Ref *mapObject = objectArray->objectAtIndex(mapPos);
+			auto mapdict = (CCDictionary *)mapObject;
+			int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
+			int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
+			data.setSpawnPoint(Vec2(x, y));
+
 			int id = i + 2;
 			if (id >= 5)
 				id++;
 			addHero(data, id);
+			i++;
 		}
-		else
+	}
+	else
+	{
+		int i = 0;
+		for (auto &data : herosDataVector)
 		{
+			if (data.isInit)
+				continue;
+
+			int mapPos = i;
+			if (data.group == Group::Akatsuki)
+			{
+				if (mapPos <= MapPosCount - 1)
+					mapPos += MapPosCount;
+			}
+			else
+			{
+				if (mapPos > MapPosCount - 1)
+					mapPos -= MapPosCount;
+			}
+
+			Ref *mapObject = objectArray->objectAtIndex(mapPos);
+			auto mapdict = (CCDictionary *)mapObject;
+			int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
+			int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
+			data.setSpawnPoint(Vec2(x, y));
 			addHero(data, i + 1);
+			i++;
 		}
-		i++;
 	}
 
 	// Boss mode creates exactly one selected Guardian opposite the player.
@@ -517,7 +568,7 @@ void GameLayer::initTower()
 
 		if (i == 1 || i == 4)
 		{
-			if (is4V4Mode)
+			if (is4V4Mode || is5V5Mode)
 			{
 				tower->setMaxHPValue(80000, false);
 			}
