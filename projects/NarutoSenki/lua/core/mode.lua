@@ -6,9 +6,9 @@ local gameMode = {
 	OneVsOne = 0,
 	-- 3 VS 3
 	Classic = 1,
-	-- 5 VS 5
+	-- 4 VS 4
 	FourVsFour = 2,
-	-- 5 VS 5 (Disabled gears)
+	-- 4 VS 4 (Disabled gears)
 	HardCore_4Vs4 = 3,
 	-- 3 VS 1
 	Boss = 4,
