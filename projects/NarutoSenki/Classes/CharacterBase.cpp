@@ -360,6 +360,15 @@ void CharacterBase::update(float dt)
 
 		float posX = MIN(getGameLayer()->currentMap->getMapSize().width * getGameLayer()->currentMap->getTileSize().width,
 						 MAX(0, _desiredPosition.x));
+		// One-screen horizontal arena is applied only to 1VS1 and Boss Mode.
+		// Other modes retain the original full-map movement limits.
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		{
+			const float mapCenterX = getGameLayer()->currentMap->getMapSize().width *
+				getGameLayer()->currentMap->getTileSize().width / 2.0f;
+			const float arenaHalfWidth = MAX(96.0f, winSize.width * 0.42f);
+			posX = MIN(mapCenterX + arenaHalfWidth, MAX(mapCenterX - arenaHalfWidth, posX));
+		}
 
 		// map height		: 10
 		// backgroud height	: 4.5

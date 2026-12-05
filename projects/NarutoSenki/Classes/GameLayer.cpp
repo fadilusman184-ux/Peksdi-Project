@@ -69,16 +69,21 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	else
 		playerPoint = layer->currentPlayer->getPosition();
 
-	const bool isDuelMode = layer->getGameMode() == GameMode::OneVsOne ||
-		layer->getGameMode() == GameMode::Boss;
-	const float mapWidth = layer->currentMap->getMapSize().width *
-		layer->currentMap->getTileSize().width;
-	int x = isDuelMode ? static_cast<int>(mapWidth / 2)
-		: MAX(playerPoint.x, winSize.width / 2);
-	int y = MAX(playerPoint.y, winSize.width / 2);
-	if (!isDuelMode)
-		x = MIN(x, mapWidth - winSize.width / 2);
-	y = MIN(y, (layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height) - winSize.height / 2);
+	int mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+	int mapPixelHeight = layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height;
+	int x;
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	{
+		// Keep the duel camera fixed at the center of the chosen map (one-screen arena).
+		x = mapPixelWidth / 2;
+	}
+	else
+	{
+		x = MAX(playerPoint.x, winSize.width / 2);
+		x = MIN(x, mapPixelWidth - winSize.width / 2);
+	}
+	int y = MAX(playerPoint.y, winSize.height / 2);
+	y = MIN(y, mapPixelHeight - winSize.height / 2);
 	layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
 }
 
@@ -214,38 +219,21 @@ void GameLayer::initTileMap()
 {
 	setRand();
 
-	const bool isDuelMode = getGameMode() == GameMode::OneVsOne ||
-		getGameMode() == GameMode::Boss;
-
-	// All modes, including 1VS1 and Boss, must load the exact TMX selected
-	// in Map Select (Maps/1.tmx ... Maps/5.tmx). The old duel-mode branch
-	// always forced 1v1.tmx or Boss.tmx and ignored the selected map ID.
-	const int mapCount = getMapCount();
+	// All modes load the selected original map. Duel modes only change the
+	// playable camera/arena bounds; no extra TMX files are required.
+	int mapCount = getMapCount();
 	if (mapCount == 0)
 	{
 		CCMessageBox("Not found any map", "[Error] Not found any map");
 		return;
 	}
-
+	// Use the map selected on the Character/Map Select screen. A value of
+	// zero (or an out-of-range value) preserves the original random behavior.
 	const int requestedMapId = getGameModeHandler()->mapId;
-	if (requestedMapId >= 1 && requestedMapId <= mapCount)
-		mapId = requestedMapId;
-	else if (isDuelMode)
-		mapId = 1; // Safe default if Map Select was skipped.
-	else
-		mapId = random(mapCount) + 1; // Preserve random maps in other modes.
-
-	// Only 1VS1 and Boss use the short 40x10 copy of the selected map.
-	// All other modes continue using the original full-length map.
-	const string mapPath = isDuelMode
-		? format("Maps/Duel{}.tmx", mapId)
-		: GetMapPath(mapId);
-	currentMap = TMXTiledMap::create(mapPath);
-	if (!currentMap)
-	{
-		CCMessageBox("Failed to load selected map", "[Error] Map load");
-		return;
-	}
+	mapId = (requestedMapId >= 1 && requestedMapId <= mapCount)
+			? requestedMapId
+			: (random(mapCount) + 1);
+	currentMap = TMXTiledMap::create(GetMapPath(mapId));
 	addChild(currentMap, kMapOrder);
 }
 
@@ -260,11 +248,12 @@ void GameLayer::initGard()
 		return;
 	}
 
-	// The short duel maps are 40x10 tiles (1280px wide).
-	// Spawn the Guardian opposite the player, inside the arena.
-	const Vec2 guardianSpawn = playerGroup == Group::Konoha
-		? Vec2(960, 80)
-		: Vec2(320, 80);
+	// Spawn the Guardian opposite the player in the center-screen duel arena.
+	const float mapCenterX = currentMap->getMapSize().width * currentMap->getTileSize().width / 2.0f;
+	const float duelOffset = MIN(180.0f, winSize.width * 0.22f);
+	const Vec2 guardianSpawn = Vec2(
+		mapCenterX + (playerGroup == Group::Konoha ? duelOffset : -duelOffset),
+		80.0f);
 	guardian->setPosition(guardianSpawn);
 	guardian->setSpawnPoint(guardianSpawn);
 
@@ -346,6 +335,14 @@ void GameLayer::initHeros()
 		auto mapdict = (CCDictionary *)mapObject;
 		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
 		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		{
+			const float centerX = currentMap->getMapSize().width * currentMap->getTileSize().width / 2.0f;
+			const float duelOffset = MIN(180.0f, winSize.width * 0.22f);
+			x = (data.group == Group::Konoha)
+				? static_cast<int>(centerX - duelOffset)
+				: static_cast<int>(centerX + duelOffset);
+		}
 		data.setSpawnPoint(Vec2(x, y));
 
 		if (is4V4Mode)
