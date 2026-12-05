@@ -182,12 +182,13 @@ void GameModeLayer::selectMode(GameMode mode)
 		CCLOG("Selected %s mode", data.title.c_str());
 
 		s_GameMode = mode;
-		// Team character selection is a normal feature for 3v3 and 5v5.
-		// It must not depend on the cheat level or unlock state.
-		bool enableCustomSelect =
-			(mode == GameMode::Classic ||
-			 mode == GameMode::FourVsFour ||
-			 mode == GameMode::HardCore_4Vs4);
+		// Team selection is a normal feature in 3v3 and 5v5; it must not
+		// depend on the cheat unlock level.
+		bool enableCustomSelect = (mode == GameMode::Classic ||
+			mode == GameMode::FourVsFour ||
+			mode == GameMode::HardCore_4Vs4);
+		if (!enableCustomSelect && mode != GameMode::RandomDeathmatch && mode != GameMode::Clone)
+			enableCustomSelect = Cheats >= kMaxCheats;
 
 		// call lua global function StartMenu.enterSelectLayer
 		auto pStack = get_luastack;
