@@ -10,7 +10,7 @@ public:
 
 		Cheats = 7;
 		gd.isHardCore = true;
-		gd.use5v5SpawnLayout = true;
+		gd.use4v4SpawnLayout = true;
 	}
 
 	void onInitHeros()
