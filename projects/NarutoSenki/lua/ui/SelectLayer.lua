@@ -12,13 +12,11 @@ function SelectLayer:init()
         self.enableCustomSelect = false
         self.is3v3Mode = false
         self.is4v4Mode = false
-        self.is5v5Mode = false
     else
         self.is3v3Mode = self.mode == GameMode.Classic or self.mode ==
                              GameMode.RandomDeathmatch
         self.is4v4Mode = self.mode == GameMode.FourVsFour or self.mode ==
                              GameMode.HardCore_4Vs4
-        self.is5v5Mode = self.is4v4Mode
     end
     self.enableHardCore = false
 
@@ -28,7 +26,6 @@ function SelectLayer:init()
     self._comLabel2 = nil
     self._comLabel3 = nil
     self._comLabel4 = nil
-    self._comSelector4 = nil
     self._com1Select = nil
     self._com2Select = nil
     self._com3Select = nil
@@ -263,13 +260,6 @@ function SelectLayer:init()
                 self:setTip('Please select your character first')
                 return
             end
-            if self.enableCustomSelect then
-                if not self._com1Select or not self._com2Select or
-                   (self.is5v5Mode and (not self._com3Select or not self._com4Select)) then
-                    self:setTip('Please select all team characters first')
-                    return
-                end
-            end
             if self.isBossMode then
                 self:openBossSelect()
             else
@@ -381,7 +371,7 @@ function SelectLayer:initCustomSelectMode()
         teamSelector:addChild(self._comLabel3)
         self._comSelector3 = comSelector3
 
-        -- Fourth teammate slot: required for 5 VS 5.
+        -- Fourth teammate slot for 5 VS 5 (five characters per side).
         local comSelector4 = display.newSprite('#unknow_select.png')
         comSelector4:setAnchorPoint(0, 0)
         comSelector4:setPosition(comSelector3:getPositionX() +
@@ -392,8 +382,8 @@ function SelectLayer:initCustomSelectMode()
 
         self._comLabel4 = display.newSprite('#com_label.png')
         self._comLabel4:setPosition(comSelector4:getPositionX() +
-                                        comSelector4:getContentSize().width + 3 +
-                                        18, comSelector4:getPositionY() +
+                                        comSelector4:getContentSize().width + 3 + 18,
+                                    comSelector4:getPositionY() +
                                         comSelector4:getContentSize().height / 3)
         teamSelector:addChild(self._comLabel4)
     end
@@ -537,7 +527,6 @@ function SelectLayer:setSelected(btn)
         self._heroName:setAnchorPoint(CCPoint(0.5, 0))
         self:addChild(self._heroName, 5)
     elseif not self._com1Select then
-        if btn._charName == self._playerSelect then return end
         self._comSelector1:setDisplayFrame(display.newSpriteFrame(self.selectHero .. '_small.png'))
         if btn._clickTime >= 2 then
             self._com1Select = self.selectHero
@@ -547,7 +536,6 @@ function SelectLayer:setSelected(btn)
             self._comLabel1:setDisplayFrame(display.newSpriteFrame('com_label2.png'))
         end
     elseif not self._com2Select then
-        if btn._charName == self._playerSelect or btn._charName == self._com1Select then return end
         self._comSelector2:setDisplayFrame(display.newSpriteFrame(self.selectHero .. '_small.png'))
         if btn._clickTime >= 2 then
             self._com2Select = self.selectHero
@@ -555,14 +543,8 @@ function SelectLayer:setSelected(btn)
             self._comLabel2:stopAllActions()
             self._comLabel2:setOpacity(255)
             self._comLabel2:setDisplayFrame(display.newSpriteFrame('com_label2.png'))
-            if not self.is5v5Mode and self._selectImg then
-                self._selectImg:removeFromParentAndCleanup(true)
-                self._selectImg = nil
-            end
         end
-    elseif self.is5v5Mode and not self._com3Select then
-        if btn._charName == self._playerSelect or btn._charName == self._com1Select or
-           btn._charName == self._com2Select then return end
+    elseif self.is4v4Mode and not self._com3Select then
         self._comSelector3:setDisplayFrame(display.newSpriteFrame(self.selectHero .. '_small.png'))
         if btn._clickTime >= 2 then
             self._com3Select = self.selectHero
@@ -571,9 +553,7 @@ function SelectLayer:setSelected(btn)
             self._comLabel3:setOpacity(255)
             self._comLabel3:setDisplayFrame(display.newSpriteFrame('com_label2.png'))
         end
-    elseif self.is5v5Mode and not self._com4Select then
-        if btn._charName == self._playerSelect or btn._charName == self._com1Select or
-           btn._charName == self._com2Select or btn._charName == self._com3Select then return end
+    elseif self.is4v4Mode and not self._com4Select then
         self._comSelector4:setDisplayFrame(display.newSpriteFrame(self.selectHero .. '_small.png'))
         if btn._clickTime >= 2 then
             self._com4Select = self.selectHero
@@ -582,7 +562,7 @@ function SelectLayer:setSelected(btn)
             self._comLabel4:setOpacity(255)
             self._comLabel4:setDisplayFrame(display.newSpriteFrame('com_label2.png'))
             if self._selectImg then
-                self._selectImg:removeFromParentAndCleanup(true)
+                self._selectImg:removeFromParent()
                 self._selectImg = nil
             end
         end
@@ -592,10 +572,8 @@ end
 function SelectLayer:noComSelect()
     if self.isOneVsOne then
         return self._enemySelect
-    elseif self.is5v5Mode then
-        return self._com4Select
     elseif self.is4v4Mode then
-        return self._com3Select
+        return self._com4Select
     elseif self.is3v3Mode then
         return self._com2Select
     else
