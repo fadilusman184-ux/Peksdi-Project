@@ -359,8 +359,9 @@ void HudLayer::initHeroInterface()
 
 	coinLabel = CCLabelBMFont::create(currentPlayer->getCoin_Value().asString().c_str(), Fonts::Arial);
 	coinLabel->setAnchorPoint(Vec2(1, 1));
-	coinLabel->setScale(1.20f);
-	coinLabel->setPosition(Vec2(winWidth - 12, winHeight - 76));
+	coinLabel->setScale(0.60f);
+	// Keep the smaller coin counter right-aligned with the match timer.
+	coinLabel->setPosition(Vec2(winWidth - 8, winHeight - 78));
 
 	addChild(coinLabel, 5000);
 
@@ -602,10 +603,12 @@ void HudLayer::updateGears()
 	{
 		gear1Button = ActionButton::create("gearbg.png");
 		gear1Button->setScale(0.5f);
-		// Add 5 px between the three circular item/gear buttons below the minimap.
-		const float gearSpacing = gear1Button->getContentSize().width * 0.40f + 5.0f;
-		const float gearCenterX = gear1Button->getContentSize().width * 0.25f;
-		const float gearCenterY = winSize.height - 82 + gear1Button->getContentSize().height * 0.25f;
+		// Move the three gear buttons to the top-right, above KDA.
+		// Align the right edge of the last button with the timer/coin right edge.
+		const float gearWidth = gear1Button->getContentSize().width * 0.5f;
+		const float gearSpacing = gearWidth * 0.90f + 5.0f;
+		const float gearCenterX = winSize.width - 8.0f - gearWidth * 0.5f - gearSpacing * 2.0f;
+		const float gearCenterY = winSize.height - gear1Button->getContentSize().height * 0.25f - 8.0f;
 		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
