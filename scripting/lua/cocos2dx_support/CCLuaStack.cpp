@@ -88,6 +88,58 @@ int lua_print(lua_State * luastate)
 }
 }  // namespace {
 
+
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+#include "platform/android/jni/JniHelper.h"
+#include <android/log.h>
+static int lua_video_play(lua_State* L)
+{
+    const char* path = luaL_checkstring(L, 1);
+    bool loop = lua_gettop(L) >= 2 ? lua_toboolean(L, 2) : true;
+    cocos2d::JniMethodInfo t;
+    if (cocos2d::JniHelper::getStaticMethodInfo(t, "re/naruto/game/NarutoSenki", "playVideo", "(Ljava/lang/String;Z)V")) {
+        jstring jpath = t.env->NewStringUTF(path);
+        t.env->CallStaticVoidMethod(t.classID, t.methodID, jpath, loop ? JNI_TRUE : JNI_FALSE);
+        t.env->DeleteLocalRef(jpath);
+        t.env->DeleteLocalRef(t.classID);
+    }
+    return 0;
+}
+static int lua_video_stop(lua_State* L)
+{
+    cocos2d::JniMethodInfo t;
+    if (cocos2d::JniHelper::getStaticMethodInfo(t, "re/naruto/game/NarutoSenki", "stopVideo", "()V")) {
+        t.env->CallStaticVoidMethod(t.classID, t.methodID);
+        t.env->DeleteLocalRef(t.classID);
+    }
+    return 0;
+}
+static int lua_video_pause(lua_State* L)
+{
+    cocos2d::JniMethodInfo t;
+    if (cocos2d::JniHelper::getStaticMethodInfo(t, "re/naruto/game/NarutoSenki", "pauseVideo", "()V")) {
+        t.env->CallStaticVoidMethod(t.classID, t.methodID);
+        t.env->DeleteLocalRef(t.classID);
+    }
+    return 0;
+}
+static int lua_video_resume(lua_State* L)
+{
+    cocos2d::JniMethodInfo t;
+    if (cocos2d::JniHelper::getStaticMethodInfo(t, "re/naruto/game/NarutoSenki", "resumeVideo", "()V")) {
+        t.env->CallStaticVoidMethod(t.classID, t.methodID);
+        t.env->DeleteLocalRef(t.classID);
+    }
+    return 0;
+}
+static void register_android_video(lua_State* L)
+{
+    const luaL_Reg funcs[] = { {"play", lua_video_play}, {"stop", lua_video_stop}, {"pause", lua_video_pause}, {"resume", lua_video_resume}, {NULL, NULL} };
+    luaL_register(L, "video", funcs);
+    lua_pop(L, 1);
+}
+#endif
+
 NS_CC_BEGIN
 
 CCLuaStack *CCLuaStack::create(void)
@@ -126,6 +178,9 @@ bool CCLuaStack::init(void)
     register_all_cocos2dx_manual(m_state);
     register_all_cocos2dx_extension_manual(m_state);
     register_all_cocos2dx_studio_manual(m_state);
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+    register_android_video(m_state);
+#endif
     // add cocos2dx loader
     addLuaLoader(cocos2dx_lua_loader);
 
