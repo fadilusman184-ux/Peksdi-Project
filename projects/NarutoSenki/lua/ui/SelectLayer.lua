@@ -55,11 +55,33 @@ function SelectLayer:init()
 
     local width, height = display.width, display.height
 
+    -- Select Layer video background (Android only).
+    -- Keep the original image as a fallback on desktop / if the MP4 is missing.
     local bg_src = self.enableCustomSelect and 'red_bg.png' or 'blue_bg.png'
     local bgSprite = display.newSprite(bg_src, 0, 0)
     bgSprite:setAnchorPoint(0, 0)
     bgSprite:fullScreen()
     self:addChild(bgSprite, -5)
+
+    if CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID and self.enableCustomSelect then
+        bgSprite:setVisible(false)
+        if playSelectVideo then
+            playSelectVideo('bg.mp4', true)
+            self._selectVideoStarted = true
+        else
+            bgSprite:setVisible(true)
+        end
+    end
+
+    -- Stop the native video surface when this layer leaves the running scene.
+    if self.registerScriptHandler then
+        self:registerScriptHandler(function(event)
+            if event and event.name == 'exit' and self._selectVideoStarted and stopSelectVideo then
+                stopSelectVideo()
+                self._selectVideoStarted = false
+            end
+        end)
+    end
 
     -- produce groud
     local gold_left = display.newSprite('#gold_left.png', 0, 20)
