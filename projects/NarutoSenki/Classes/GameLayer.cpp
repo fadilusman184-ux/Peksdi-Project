@@ -69,9 +69,19 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	else
 		playerPoint = layer->currentPlayer->getPosition();
 
-	int x = MAX(playerPoint.x, winSize.width / 2);
+	const float mapWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+	int x;
+	if (layer->getGameMode() == GameMode::OneVsOne || layer->getGameMode() == GameMode::Boss)
+	{
+		// Keep the complete duel arena in one fixed camera view.
+		x = mapWidth / 2;
+	}
+	else
+	{
+		x = MAX(playerPoint.x, winSize.width / 2);
+		x = MIN(x, mapWidth - winSize.width / 2);
+	}
 	int y = MAX(playerPoint.y, winSize.width / 2);
-	x = MIN(x, (layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width) - winSize.width / 2);
 	y = MIN(y, (layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height) - winSize.height / 2);
 	layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
 }
@@ -229,7 +239,12 @@ void GameLayer::initTileMap()
 	else
 		mapId = random(mapCount) + 1; // Preserve random maps in other modes.
 
-	currentMap = TMXTiledMap::create(GetMapPath(mapId));
+	// 1VS1 and Boss use compact, one-screen versions of the selected map.
+	// Other modes continue loading their original full-size maps.
+	const string mapPath = isDuelMode
+		? format("Maps/Duel{}.tmx", mapId)
+		: GetMapPath(mapId);
+	currentMap = TMXTiledMap::create(mapPath);
 	if (!currentMap)
 	{
 		CCMessageBox("Failed to load selected map", "[Error] Map load");
@@ -251,8 +266,10 @@ void GameLayer::initGard()
 
 	// The 48x10 duel map is 1536px wide. Spawn the Guardian on the
 	// opposite side of the player, safely inside the map boundaries.
+	// Compact duel maps are 40 tiles (1280px) wide. Keep the Guardian
+	// on the opposite side of the player's spawn inside that short arena.
 	const Vec2 guardianSpawn = playerGroup == Group::Konoha
-		? Vec2(1152, 80)
+		? Vec2(960, 80)
 		: Vec2(320, 80);
 	guardian->setPosition(guardianSpawn);
 	guardian->setSpawnPoint(guardianSpawn);
