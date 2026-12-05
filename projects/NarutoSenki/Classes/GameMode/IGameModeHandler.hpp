@@ -50,7 +50,6 @@ struct GameData
 	bool isRandomChar = false;
 
 	bool use4v4SpawnLayout = false;
-	bool use5v5SpawnLayout = false;
 
 	Group playerGroup;
 };
@@ -199,9 +198,7 @@ protected:
 
 	void initHeros(uint8_t playerCount, uint8_t enemyCount,
 				   const char *playerSelect, Group playerGroup,
-				   const char *com1Select = nullptr, const char *com2Select = nullptr,
-				   const char *com3Select = nullptr, const char *enemySelect = nullptr,
-				   const char *com4Select = nullptr)
+				   const char *com1Select = nullptr, const char *com2Select = nullptr, const char *com3Select = nullptr, const char *enemySelect = nullptr, const char *com4Select = nullptr)
 	{
 		clearHeroArray();
 
