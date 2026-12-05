@@ -4,6 +4,41 @@
 
 #include "Systems/Initializer.hpp"
 
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+#include "platform/android/jni/JniHelper.h"
+extern "C" {
+#include "lua.h"
+#include "lauxlib.h"
+}
+
+static int luaPlaySelectVideo(lua_State *L)
+{
+    const char *asset = luaL_checkstring(L, 1);
+    const bool loop = lua_gettop(L) < 2 ? true : lua_toboolean(L, 2);
+    JniMethodInfo method;
+    if (cocos2d::JniHelper::getStaticMethodInfo(method, "re/naruto/game/NarutoSenki",
+                                       "playVideo", "(Ljava/lang/String;Z)V"))
+    {
+        jstring path = method.env->NewStringUTF(asset);
+        method.env->CallStaticVoidMethod(method.classID, method.methodID, path, loop ? JNI_TRUE : JNI_FALSE);
+        method.env->DeleteLocalRef(path);
+        method.env->DeleteLocalRef(method.classID);
+    }
+    return 0;
+}
+
+static int luaStopSelectVideo(lua_State *L)
+{
+    JniMethodInfo method;
+    if (cocos2d::JniHelper::getStaticMethodInfo(method, "re/naruto/game/NarutoSenki", "stopVideo", "()V"))
+    {
+        method.env->CallStaticVoidMethod(method.classID, method.methodID);
+        method.env->DeleteLocalRef(method.classID);
+    }
+    return 0;
+}
+#endif
+
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
 #include <CoreFoundation/CoreFoundation.h>
 #include <limits.h>
@@ -25,6 +60,11 @@ bool AppDelegate::applicationDidFinishLaunching()
 	CCScriptEngineManager::sharedManager()->setScriptEngine(pEngine);
 
 	auto pStack = pEngine->getLuaStack();
+#if (CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID)
+	// Expose Android MP4 playback to Lua SelectLayer.
+	lua_register(pStack->getLuaState(), "playSelectVideo", luaPlaySelectVideo);
+	lua_register(pStack->getLuaState(), "stopSelectVideo", luaStopSelectVideo);
+#endif
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
 	{
