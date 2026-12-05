@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.0" orientation="orthogonal" width="40" height="10" tilewidth="32" tileheight="32">
+ <tileset firstgid="1" name="tile2" tilewidth="32" tileheight="32">
+  <image source="tile2.png" width="512" height="1024" />
+ </tileset>
+ <layer name="floor" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAC/+3NJ3NWURQF0O/R4qkeAvg0fCjxlGDPUD0leCDgqT4h4Kme6ql2D6F4qmXNuz/g
+   SUzuzJo5c8q+o9HaW3v/782NRtnHXnY0pS69MqvjnOUS17nLA57xhk985y9jXS/q6MUsdmI3buI2
+   MiIrMiM7Q/8f0pthD9ubUtdMm9U8Z1jgGne4z1Ne85Fv/GFT14s6ejGLndiNm7iNjMiKzMjO0P8H
+   9abZzbam1DXdZnWM01xkkdus8IRXfOArv9nY9aKOXsxiJ3bjJm4jI7IiM7Iz9P8BvSnG2dqUuqba
+   rI5yigtc5Rb3eMxL3vOFX2zoelFHL2axE7txE7eREVmRGdkZ+n+/3iS72NKUuibbrI5wkvNc4SbL
+   POIF71jlJ+u7XtTRi1nsxG7cxG1kRFZkRnaG/p/Vm2Anm5tS10Sb1WFOcI7L3GCJhzznLZ/5wbqu
+   F3X0YhY7sRs3cRsZkRWZkZ2h//8Bj4gS+kAGAAA=
+  </data>
+ </layer>
+ <layer name="tree" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAC/+2OtxGAMBDAflTmwLAAYRHSAKQBSDP8KKjhcEXBu7Tu1Ook8k0uktQ44IoXyk/8
+   Bk2lrWIko1Vhjwuehj+/QVOzAH+OVokdzngY/vwGTXUB/lJaBbY44W748xs0NQ3w99DQHHEz/IVo
+   RCKRlxsfCvPbQAYAAA==
+  </data>
+ </layer>
+ <layer name="tower" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAC/+3OuQ2AUBADUZdCn/yjAK4WXCojkcHmbLAjOXH0pKdVWjamn8NgLH7/DduewIfB
+   LfB1bEcCHwb3wDewnQl8GDwC38R2JfBh8Ax8VVV9uwHOczOKQAYAAA==
+  </data>
+ </layer>
+ <objectgroup name="object" width="40" height="10">
+  <object id="1" name="SpawnPoint01" x="320" y="160" width="32" height="32" />
+  <object id="2" name="SpawnPoint02" x="320" y="256" width="32" height="32" />
+  <object id="3" name="SpawnPoint03" x="288" y="208" width="32" height="32" />
+  <object id="4" name="SpawnPoint04" x="960" y="160" width="32" height="32" />
+  <object id="5" name="SpawnPoint05" x="960" y="256" width="32" height="32" />
+  <object id="6" name="SpawnPoint06" x="992" y="208" width="32" height="32" />
+ </objectgroup>
+ <objectgroup name="meta" width="40" height="10">
+  <object name="KonohaTower2" x="160" y="160" width="96" height="128">
+   <properties>
+    <property name="Collidable" value="true" />
+   </properties>
+  </object>
+  <object name="AkatsukiTower2" x="1024" y="160" width="96" height="128">
+   <properties>
+    <property name="Collidable" value="true" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

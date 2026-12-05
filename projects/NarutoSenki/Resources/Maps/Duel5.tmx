@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.0" orientation="orthogonal" width="40" height="10" tilewidth="32" tileheight="32">
+ <tileset firstgid="1" name="tile5" tilewidth="32" tileheight="32">
+  <image source="tile5.png" width="256" height="1024" />
+ </tileset>
+ <layer name="floor" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAC/+3N12qWURAF0P9ajUJskCbEqGCFaBSsYDSCFaxgHYwFbAFjAStYX3M/igvmAb5L
+   b3JgwTBln9Fo7a29//f2jEbZwXY2tVKXXpnVIY5xhgtc4w6PeM4KH/nO3xZ19GIWO7EbN3EbGZEV
+   mZGdof93682wjY2t1DXTszrIUU6zxFVu85BnvOED3/jToo5ezGInduMmbiMjsiIzsjP0/y69abYy
+   1kpd0z2rAyxwivNc4RYPeMpr3vOV3y3q6MUsdmI3buI2MiIrMiM7Q//P6U2xhQ2t1DXVs9rPEU5y
+   jsvc5D5PeMU7vvCrRR29mMVO7MZN3EZGZEVmZGfo/516k2xmfSt1Tfas9nGYEyxyiRvcY5mXrPKZ
+   ny3q6MUsdmI3buI2MiIrMiM7Q//P6k0wzrpW6proWe1lnuOc5SLXuctjXvCWT/xoUUcvZrETu3ET
+   t5ERWZEZ2Rn6/x/E89h/QAYAAA==
+  </data>
+ </layer>
+ <objectgroup name="object" width="40" height="10">
+  <object id="1" name="SpawnPoint01" x="320" y="160" width="32" height="32" />
+  <object id="2" name="SpawnPoint02" x="320" y="256" width="32" height="32" />
+  <object id="3" name="SpawnPoint03" x="288" y="208" width="32" height="32" />
+  <object id="4" name="SpawnPoint04" x="960" y="160" width="32" height="32" />
+  <object id="5" name="SpawnPoint05" x="960" y="256" width="32" height="32" />
+  <object id="6" name="SpawnPoint06" x="992" y="208" width="32" height="32" />
+ </objectgroup>
+ <objectgroup name="meta" width="40" height="10">
+  <object name="KonohaTower2" x="160" y="144" width="96" height="128">
+   <properties>
+    <property name="Collidable" value="true" />
+   </properties>
+  </object>
+  <object name="AkatsukiTower2" x="1024" y="144" width="96" height="128">
+   <properties>
+    <property name="Collidable" value="true" />
+   </properties>
+  </object>
+ </objectgroup>
+ <layer name="块层 2" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAC/+2OuQ2AQAwEXSqluAa+gK8AIDqoADJoikmQEDokjsAiuJEmseVdi0SsSDHDHAss
+   f5J1UmGNDbbYGWetIsmO11mPA44f70OgQ+lSOtW3X8jebvkOJ5xf5PvuQ6BD6VL38F8kYs0B9/EY
+   1UAGAAA=
+  </data>
+ </layer>
+</map>
