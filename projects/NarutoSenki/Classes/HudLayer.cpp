@@ -603,13 +603,13 @@ void HudLayer::updateGears()
 	{
 		gear1Button = ActionButton::create("gearbg.png");
 		gear1Button->setScale(0.5f);
-		// Keep the gear row above KDA, shifted slightly left so its right
-		// edge lines up visually with the KDA/timer column.
+		// Align the right edge of the gear row with the match timer's
+		// right anchor, and lower the complete row by 7 pixels.
 		const float gearWidth = gear1Button->getContentSize().width * 0.5f;
 		const float gearSpacing = gearWidth * 0.90f + 5.0f;
-		const float gearRightEdge = winSize.width - 24.0f;
+		const float gearRightEdge = winSize.width - 8.0f;
 		const float gearCenterX = gearRightEdge - gearWidth * 0.5f - gearSpacing * 2.0f;
-		const float gearCenterY = winSize.height - gear1Button->getContentSize().height * 0.25f - 8.0f;
+		const float gearCenterY = winSize.height - gear1Button->getContentSize().height * 0.25f - 15.0f;
 		gear1Button->setPosition(Vec2(gearCenterX, gearCenterY));
 		gear1Button->setDelegate(this);
 		gear1Button->setCD(15000);
