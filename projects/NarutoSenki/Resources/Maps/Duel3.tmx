@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<map version="1.0" orientation="orthogonal" width="40" height="10" tilewidth="32" tileheight="32" nextobjectid="7">
+ <tileset firstgid="1" name="tile3" tilewidth="32" tileheight="32">
+  <image source="tile3.png" width="2048" height="256" />
+ </tileset>
+ <layer name="floor" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3NV1JVURAF0HYOqGBCYUrwyHkiexDwyHlKiglQdCIsqgdwP/nhVK2qrg77VL28l/d8b6EqI+aZa6WuUc9qkSWWWWGVNdbZYJMtttlpUUcvZrETu3ETt5ERWZEZ2Rn6f19vzB67rdQ17lkdcMgRx5xwyhnnXHDJFdct6ujFLHZiN27iNjIiKzIjO0P/f9e74RtfW6nrpmf1g5/84je33HHPH/7ywD/+t6ijF7PYid24idvIiKzIjOwM/f/2VeUNr5lopS69p1lNMsU73vOBj3xims98YYbZFnX0YhY7sRs3cRsZkRWZkZ2h/xf0Rswz10pdo57VIksss8Iqa6yzwSZbbLPToo5ezGInduMmbiMjsiIzsjP0/77emD12W6lr3LM64JAjjjnhlDPOueCSK65b1NGLWezEbtzEbWREVmRGdob+fwS4ubb0QAYAAA==
+ </data>
+ </layer>
+ <layer name="rock2" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3NV05cQRAF0CJnA1sCBrDBhB1dwZDzljAmmrQjDuoFvG9L09KRShVu96qywjJLTalLr3qsssY6P/nFBpv8Zottdthtoo5ezGInduMmbiMjsiIzstPr+P9Ar88+e02pq99mdcgRx5xwyhnnXHDJFdfcNFFHL2axE7txE7eREVmRGdnp+v+v3h1/uG1KXXdtVvc88MgTz7zwj1feeOeDzybq6MUsdmI3buI2MiIrMiM7Xf+PDVVGGWG4KXXpfc9qnAkmmWKaGWaZ4wfzLLDYRB29mMVO7MZN3EZGZEVmZKfr/8EbvMH7f98XFGqT6EAGAAA=
+ </data>
+ </layer>
+ <layer name="rock" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/2NgGAXDGaQBcToQZwBxJhBnkWFGKgXmENK7DIiXA3EeA0NDLhDnADGy/gIgLgTiIjx2LEUyZwUQrwTiVUSaQUjvKBgFowA3AAC/60avQAYAAA==
+ </data>
+ </layer>
+ <objectgroup name="object" width="96" height="10">
+  <object name="SpawnPoint01" x="320" y="160" width="32" height="32" />
+  <object name="SpawnPoint02" x="320" y="256" width="32" height="32" />
+  <object name="SpawnPoint03" x="320" y="208" width="32" height="32" />
+  <object name="SpawnPoint04" x="960" y="160" width="32" height="32" />
+  <object name="SpawnPoint05" x="960" y="256" width="32" height="32" />
+  <object name="SpawnPoint06" x="960" y="208" width="32" height="32" />
+ </objectgroup>
+ </map>

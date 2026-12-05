@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<map version="1.0" orientation="orthogonal" width="40" height="10" tilewidth="32" tileheight="32" nextobjectid="7">
+ <tileset firstgid="1" name="tile4" tilewidth="32" tileheight="32">
+  <image source="tile4.png" width="256" height="1024" />
+ </tileset>
+ <layer name="floor" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3LR0pDUQBA0T+2ghXURLCCFdQYsCQQG1ghNtBEITawghWsENs2XYpnEz4n/8IZ3iiKi/u/eqPop51mavnmjQeuOGGfbdZYIEuaYf767yFJEzV88co9lxyzxxarzJNhnKEAfzcJGqnmkxfuuOCIIpusMMc0KQYD/F200UAVHzxzyzmHFNhgmVmmGGMgwN9JK/VU8s4TN5xxwC7rLDHDJKP0B/g7aKGOCso8cs0pJXbIs0iOCUboC/D/AnkNku1ABgAA
+ </data>
+ </layer>
+ <layer name="块层 4" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3OsQ3AIBDAQI+eGlIBFTBsLP0SH+ktuT/I3QtP9+ZZTFroYWPpmj4S+bQww8bVdXwn8mnhhK2qqh/3AXrxq2RABgAA
+ </data>
+ </layer>
+ <layer name="块层 3" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3MsQ2AMBQDUe8/BYKEIiHMGNeukLjyn3Ttk741pOP0+hnlZNPmBbiUkz02G+BSTrZsdsClnOy1eQMu5VRVJW0H1MHPQAYAAA==
+ </data>
+ </layer>
+ <layer name="rock" width="40" height="10">
+  <data encoding="base64" compression="gzip">
+  H4sIAAAAAAAC/+3OuQqDUBSE4fPo1m4Blwga9R3UWBhj4dK4vFP+2sKbRhC8A191Bs6I3CMmLNhw4OJxoX0efAQI8UR08s9JxBgxoMdRN0aCF1JkyHedAiUqvFEr/veK+8amFQtmxb5/0uCDFl90iv4sOjo6R/kBLczoHEAGAAA=
+ </data>
+ </layer>
+ <objectgroup name="object" width="96" height="10">
+  <object name="SpawnPoint01" x="320" y="160" width="32" height="32" />
+  <object name="SpawnPoint02" x="320" y="256" width="32" height="32" />
+  <object name="SpawnPoint03" x="320" y="208" width="32" height="32" />
+  <object name="SpawnPoint04" x="960" y="160" width="32" height="32" />
+  <object name="SpawnPoint05" x="960" y="256" width="32" height="32" />
+  <object name="SpawnPoint06" x="960" y="208" width="32" height="32" />
+ </objectgroup>
+ </map>
