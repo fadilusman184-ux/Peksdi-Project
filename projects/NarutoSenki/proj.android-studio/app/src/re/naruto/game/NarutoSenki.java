@@ -24,7 +24,7 @@ public class NarutoSenki extends Cocos2dxActivity{
 		getWindow().setFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 	}
 
-    // Lua video bridge. Videos are loaded from app/src/main/assets (or packaged assets).
+    // Lua video bridge. Gradle copies projects/NarutoSenki/Resources/* into APK assets root.
     public static void playVideo(final String assetPath, final boolean loop) {
         if (instance == null) return;
         instance.runOnUiThread(new Runnable() { public void run() {
@@ -46,7 +46,10 @@ public class NarutoSenki extends Cocos2dxActivity{
                 instance.luaVideoView = view;
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-                root.addView(view, params);
+                // Keep the video surface behind the Cocos2d game surface so
+                // Lua sprites, buttons and character previews remain visible.
+                view.setZOrderOnTop(false);
+                root.addView(view, 0, params);
                 view.setVideoURI(Uri.fromFile(out));
                 view.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                     public void onPrepared(MediaPlayer player) { player.setLooping(loop); }
@@ -64,8 +67,12 @@ public class NarutoSenki extends Cocos2dxActivity{
         }});
     }
     public static void stopVideo() { if (instance != null) instance.runOnUiThread(new Runnable() { public void run() {
-        if (instance.luaVideoView != null) { FrameLayout root = (FrameLayout) instance.findViewById(android.R.id.content);
-            root.removeView(instance.luaVideoView); instance.luaVideoView.stopPlayback(); instance.luaVideoView = null; }
+        if (instance.luaVideoView != null) {
+            FrameLayout root = (FrameLayout) instance.findViewById(android.R.id.content);
+            root.removeView(instance.luaVideoView);
+            instance.luaVideoView.stopPlayback();
+            instance.luaVideoView = null;
+        }
     }}); }
     public static void pauseVideo() { if (instance != null) instance.runOnUiThread(new Runnable() { public void run() { if (instance.luaVideoView != null) instance.luaVideoView.pause(); }}); }
     public static void resumeVideo() { if (instance != null) instance.runOnUiThread(new Runnable() { public void run() { if (instance.luaVideoView != null) instance.luaVideoView.start(); }}); }
