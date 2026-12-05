@@ -152,7 +152,6 @@ bool GameLayer::init()
 	_isHardCoreGame = gd.isHardCore;
 	_isRandomChar = gd.isRandomChar;
 	is4V4Mode = gd.use4v4SpawnLayout;
-	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
 	return Layer::init();
@@ -305,105 +304,71 @@ void GameLayer::initHeros()
 	}
 	CCArray *objectArray = group->getObjects();
 
-	// 5v5 uses dedicated spawn coordinates because the original maps only
-	// define three TMX spawn objects per side.
-	if (is5V5Mode)
+	// 4v4 spawn layout
+	if (is4V4Mode)
 	{
-		int konohaSlot = 0;
-		int akatsukiSlot = 0;
-		int charId = 1;
-		for (auto &data : herosDataVector)
-		{
-			if (data.isInit)
-				continue;
-
-			int slot = 0;
-			Vec2 spawn;
-			if (data.group == Group::Konoha)
-			{
-				slot = konohaSlot++;
-				spawn = Vec2(432 + slot * 92, 80 + (slot % 2) * 12);
-			}
-			else
-			{
-				slot = akatsukiSlot++;
-				spawn = Vec2(2608 - slot * 92, 80 + (slot % 2) * 12);
-			}
-			data.setSpawnPoint(spawn);
-			addHero(data, charId++);
-		}
-	}
-	else if (is4V4Mode)
-	{
-		// Preserve the original extended spawn arrangement used by Clone mode.
 		auto &hero1 = herosDataVector.at(0);
-		auto &hero5 = herosDataVector.at(4);
+		// 5v5 places the first opponent at index 5; legacy layouts (Clone)
+		// retain their original first-opponent index at 4.
+		const bool isFiveVsFive = getGameMode() == GameMode::FourVsFour ||
+			getGameMode() == GameMode::HardCore_4Vs4;
+		const int firstEnemyIndex = isFiveVsFive ? 5 : 4;
+		auto &hero5 = herosDataVector.at(firstEnemyIndex);
 
 		hero1.setSpawnPoint(getCustomSpawnPoint(hero1));
 		addHero(hero1, 1);
 
 		hero5.setSpawnPoint(getCustomSpawnPoint(hero5));
-		addHero(hero5, 5);
+		addHero(hero5, isFiveVsFive ? 6 : 5);
+	}
 
-		int i = 0;
-		for (auto &data : herosDataVector)
+	int i = 0;
+	for (auto &data : herosDataVector)
+	{
+		if (data.isInit)
+			continue;
+
+		int mapPos = i;
+		if (getGameMode() == GameMode::FourVsFour || getGameMode() == GameMode::HardCore_4Vs4)
 		{
-			if (data.isInit)
-				continue;
-
-			int mapPos = i;
+			// The 5v5 roster has more entries than the legacy map's six
+			// object spawn markers. Reuse a valid marker rather than indexing
+			// beyond the object array.
+			mapPos %= MapPosCount;
 			if (data.group == Group::Akatsuki)
-			{
-				if (mapPos <= MapPosCount - 1)
-					mapPos += MapPosCount;
-			}
-			else
-			{
-				if (mapPos > MapPosCount - 1)
-					mapPos -= MapPosCount;
-			}
+				mapPos += MapPosCount;
+		}
+		else if (data.group == Group::Akatsuki)
+		{
+			if (mapPos <= MapPosCount - 1)
+				mapPos += MapPosCount;
+		}
+		else
+		{
+			if (mapPos > MapPosCount - 1)
+				mapPos -= MapPosCount;
+		}
 
-			Ref *mapObject = objectArray->objectAtIndex(mapPos);
-			auto mapdict = (CCDictionary *)mapObject;
-			int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
-			int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
-			data.setSpawnPoint(Vec2(x, y));
+		Ref *mapObject = objectArray->objectAtIndex(mapPos);
+		auto mapdict = (CCDictionary *)mapObject;
+		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
+		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
+		data.setSpawnPoint(Vec2(x, y));
 
+		if (is4V4Mode)
+		{
 			int id = i + 2;
-			if (id >= 5)
+			const int reservedEnemyId = (getGameMode() == GameMode::FourVsFour ||
+				getGameMode() == GameMode::HardCore_4Vs4) ? 6 : 5;
+			if (id >= reservedEnemyId)
 				id++;
 			addHero(data, id);
-			i++;
 		}
-	}
-	else
-	{
-		int i = 0;
-		for (auto &data : herosDataVector)
+		else
 		{
-			if (data.isInit)
-				continue;
-
-			int mapPos = i;
-			if (data.group == Group::Akatsuki)
-			{
-				if (mapPos <= MapPosCount - 1)
-					mapPos += MapPosCount;
-			}
-			else
-			{
-				if (mapPos > MapPosCount - 1)
-					mapPos -= MapPosCount;
-			}
-
-			Ref *mapObject = objectArray->objectAtIndex(mapPos);
-			auto mapdict = (CCDictionary *)mapObject;
-			int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
-			int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
-			data.setSpawnPoint(Vec2(x, y));
 			addHero(data, i + 1);
-			i++;
 		}
+		i++;
 	}
 
 	// Boss mode creates exactly one selected Guardian opposite the player.
@@ -568,7 +533,7 @@ void GameLayer::initTower()
 
 		if (i == 1 || i == 4)
 		{
-			if (is4V4Mode || is5V5Mode)
+			if (is4V4Mode)
 			{
 				tower->setMaxHPValue(80000, false);
 			}
