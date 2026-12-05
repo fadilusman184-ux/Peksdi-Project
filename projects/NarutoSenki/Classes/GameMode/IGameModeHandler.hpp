@@ -12,9 +12,9 @@ enum GameMode : uint32_t
 	OneVsOne,
 	// 3 VS 3
 	Classic,
-	// 5 VS 5
+	// 4 VS 4
 	FourVsFour,
-	// 5 VS 5 (Disabled gears)
+	// 4 VS 4 (Disabled gears)
 	HardCore_4Vs4,
 	// 3 VS 1
 	Boss,
@@ -97,7 +97,7 @@ protected:
 	Group playerGroup;
 
 public:
-	const uint8_t kMaxCharCount = 5;
+	const uint8_t kMaxCharCount = 4;
 	const int kDefaultMap = 1;
 	const Group kDefaultGroup = Group::Konoha;
 
@@ -198,7 +198,7 @@ protected:
 
 	void initHeros(uint8_t playerCount, uint8_t enemyCount,
 				   const char *playerSelect, Group playerGroup,
-				   const char *com1Select = nullptr, const char *com2Select = nullptr, const char *com3Select = nullptr, const char *enemySelect = nullptr, const char *com4Select = nullptr)
+				   const char *com1Select = nullptr, const char *com2Select = nullptr, const char *com3Select = nullptr, const char *enemySelect = nullptr)
 	{
 		clearHeroArray();
 
@@ -223,8 +223,6 @@ protected:
 			selectLayer->_com2Select = com2Select;
 		if (com3Select)
 			selectLayer->_com3Select = com3Select;
-		if (com4Select)
-			selectLayer->_com4Select = com4Select;
 		if (enemySelect)
 			selectLayer->_enemySelect = enemySelect;
 
@@ -268,8 +266,6 @@ protected:
 				continue;
 			if (selectLayer->_com3Select && is_same(selectLayer->_com3Select, kHeroList[i]))
 				continue;
-			if (selectLayer->_com4Select && is_same(selectLayer->_com4Select, kHeroList[i]))
-				continue;
 			if (enemySelect && is_same(enemySelect, kHeroList[i]))
 				continue;
 
@@ -292,10 +288,6 @@ protected:
 				else if (i == 2 && selectLayer->_com3Select)
 				{
 					hero = selectLayer->_com3Select;
-				}
-				else if (i == 3 && selectLayer->_com4Select)
-				{
-					hero = selectLayer->_com4Select;
 				}
 				else
 				{
