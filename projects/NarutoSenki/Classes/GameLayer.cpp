@@ -208,37 +208,33 @@ void GameLayer::initTileMap()
 {
 	setRand();
 
-	// Duel modes use compact, dedicated maps. Keep the original 1v1 map
-	// unchanged and give Boss mode its own copy so it can be customized safely.
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
-	{
-		mapId = 1; // keep the original background/music set
-		const char *duelMap = getGameMode() == GameMode::Boss
-			? "Maps/Boss.tmx"
-			: "Maps/1v1.tmx";
-		currentMap = TMXTiledMap::create(duelMap);
-		if (!currentMap)
-		{
-			CCMessageBox("Not found the duel map", "[Error] Duel map");
-			return;
-		}
-		addChild(currentMap, kMapOrder);
-		return;
-	}
+	const bool isDuelMode = getGameMode() == GameMode::OneVsOne ||
+		getGameMode() == GameMode::Boss;
 
-	int mapCount = getMapCount();
+	// All modes, including 1VS1 and Boss, must load the exact TMX selected
+	// in Map Select (Maps/1.tmx ... Maps/5.tmx). The old duel-mode branch
+	// always forced 1v1.tmx or Boss.tmx and ignored the selected map ID.
+	const int mapCount = getMapCount();
 	if (mapCount == 0)
 	{
 		CCMessageBox("Not found any map", "[Error] Not found any map");
 		return;
 	}
-	// Use the map selected on the Character/Map Select screen. A value of
-	// zero (or an out-of-range value) preserves the original random behavior.
+
 	const int requestedMapId = getGameModeHandler()->mapId;
-	mapId = (requestedMapId >= 1 && requestedMapId <= mapCount)
-			? requestedMapId
-			: (random(mapCount) + 1);
+	if (requestedMapId >= 1 && requestedMapId <= mapCount)
+		mapId = requestedMapId;
+	else if (isDuelMode)
+		mapId = 1; // Safe default if Map Select was skipped.
+	else
+		mapId = random(mapCount) + 1; // Preserve random maps in other modes.
+
 	currentMap = TMXTiledMap::create(GetMapPath(mapId));
+	if (!currentMap)
+	{
+		CCMessageBox("Failed to load selected map", "[Error] Map load");
+		return;
+	}
 	addChild(currentMap, kMapOrder);
 }
 
