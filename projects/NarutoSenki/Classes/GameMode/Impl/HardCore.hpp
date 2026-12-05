@@ -16,7 +16,7 @@ public:
 
 	void onInitHeros()
 	{
-		initHeros(5, 5);
+		initHeros(4, 4);
 	}
 
 	void onGameStart()

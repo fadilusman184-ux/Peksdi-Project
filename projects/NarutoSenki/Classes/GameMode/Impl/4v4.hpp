@@ -6,7 +6,7 @@ class Mode4v4 : public IGameModeHandler
 public:
 	void init()
 	{
-		CCLOG("Enter 5 VS 5 mode.");
+		CCLOG("Enter 4 VS 4 mode.");
 
 		Cheats = 7;
 		gd.isHardCore = true;
@@ -15,7 +15,7 @@ public:
 
 	void onInitHeros()
 	{
-		initHeros(5, 5);
+		initHeros(4, 4);
 	}
 
 	void onGameStart()
