@@ -308,18 +308,13 @@ void GameLayer::initHeros()
 	if (is4V4Mode)
 	{
 		auto &hero1 = herosDataVector.at(0);
-		// 5v5 places the first opponent at index 5; legacy layouts (Clone)
-		// retain their original first-opponent index at 4.
-		const bool isFiveVsFive = getGameMode() == GameMode::FourVsFour ||
-			getGameMode() == GameMode::HardCore_4Vs4;
-		const int firstEnemyIndex = isFiveVsFive ? 5 : 4;
-		auto &hero5 = herosDataVector.at(firstEnemyIndex);
+		auto &hero5 = herosDataVector.at(4);
 
 		hero1.setSpawnPoint(getCustomSpawnPoint(hero1));
 		addHero(hero1, 1);
 
 		hero5.setSpawnPoint(getCustomSpawnPoint(hero5));
-		addHero(hero5, isFiveVsFive ? 6 : 5);
+		addHero(hero5, 5);
 	}
 
 	int i = 0;
@@ -329,16 +324,7 @@ void GameLayer::initHeros()
 			continue;
 
 		int mapPos = i;
-		if (getGameMode() == GameMode::FourVsFour || getGameMode() == GameMode::HardCore_4Vs4)
-		{
-			// The 5v5 roster has more entries than the legacy map's six
-			// object spawn markers. Reuse a valid marker rather than indexing
-			// beyond the object array.
-			mapPos %= MapPosCount;
-			if (data.group == Group::Akatsuki)
-				mapPos += MapPosCount;
-		}
-		else if (data.group == Group::Akatsuki)
+		if (data.group == Group::Akatsuki)
 		{
 			if (mapPos <= MapPosCount - 1)
 				mapPos += MapPosCount;
@@ -358,9 +344,7 @@ void GameLayer::initHeros()
 		if (is4V4Mode)
 		{
 			int id = i + 2;
-			const int reservedEnemyId = (getGameMode() == GameMode::FourVsFour ||
-				getGameMode() == GameMode::HardCore_4Vs4) ? 6 : 5;
-			if (id >= reservedEnemyId)
+			if (id >= 5)
 				id++;
 			addHero(data, id);
 		}
