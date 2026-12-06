@@ -561,77 +561,9 @@ public:
 	/** Perform default AI logic (Hero::perform) */
 	virtual void setAI(float dt)
 	{
-		// Run the character-specific combat decisions first. The shared pursuit
-		// pass below then supplies a reliable fallback when those decisions only
-		// search within their normal on-screen combat range.
+		// Not check nullable reference
 		aiHandler();
-		updateAggressiveChase();
-	}
-
-	/** Shared long-range pursuit for every hero and every game mode.
-	 * Character-specific perform() methods remain responsible for skills and
-	 * close combat; this only corrects idle/roaming movement when an opposing
-	 * player-controlled or computer-controlled hero is far away.
-	 */
-	void updateAggressiveChase()
-	{
-		auto layer = getGameLayer();
-		if (!layer || !layer->currentMap || !isFreeState() || _isControlled ||
-			_state == State::DEAD || _isSticking)
-			return;
-
-		CharacterBase *target = nullptr;
-		// In every mode, prefer the actual human player when that player is
-		// on the opposing team. This makes the CPU pursue the user instead of
-		// wandering toward a lane or choosing an unrelated unit.
-		if (layer->currentPlayer && layer->currentPlayer != this &&
-			layer->currentPlayer->getGroup() != getGroup() &&
-			layer->currentPlayer->_state != State::DEAD)
-			target = layer->currentPlayer;
-
-		float bestDistance = 0.0f;
-		for (auto candidate : layer->_CharacterArray)
-		{
-			if (!candidate || candidate == this || candidate->_state == State::DEAD ||
-				candidate->getGroup() == getGroup() || !candidate->isPlayerOrCom() ||
-				candidate->isClone() || candidate->isSummon() || candidate->isKugutsu())
-				continue;
-
-			// Keep chasing the last known position even while the opponent is
-			// temporarily invisible; visibility must not turn into edge-walking.
-			Vec2 delta = candidate->getPosition() - getPosition();
-			float distance = delta.getLength();
-			if (!target && (!bestDistance || distance < bestDistance))
-			{
-				target = candidate;
-				bestDistance = distance;
-			}
-		}
-
-		if (!target)
-			return;
-
-		Vec2 delta = target->getPosition() - getPosition();
-		// Leave close-range positioning and attacks to each character's own AI.
-		if (abs(delta.x) <= 176.0f && abs(delta.y) <= 52.0f)
-			return;
-
-		const auto tile = layer->currentMap->getTileSize();
-		const auto mapSize = layer->currentMap->getMapSize();
-		const float minX = tile.width;
-		const float maxX = (mapSize.width - 1) * tile.width;
-		const float minY = 1.0f;
-		const float maxY = mapSize.height * tile.height - 1.0f;
-
-		// Never issue a direction that pushes the AI farther outside the map.
-		if ((getPositionX() <= minX && delta.x < 0.0f) ||
-			(getPositionX() >= maxX && delta.x > 0.0f) ||
-			(getPositionY() <= minY && delta.y < 0.0f) ||
-			(getPositionY() >= maxY && delta.y > 0.0f))
-			return;
-
-		changeSide(delta);
-		walk(delta.getNormalized());
+		// proxy->perform(this);
 	}
 
 	/** Provide default AI logic */
