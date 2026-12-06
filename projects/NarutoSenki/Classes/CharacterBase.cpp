@@ -4600,9 +4600,15 @@ bool CharacterBase::findEnemy(Role role, int searchRange, bool masterRange)
 {
 	if (role == Role::Hero)
 	{
-		// Prefer the normal tactical/nearby search. If no hero is in that range,
-		// fall back to global acquisition so AI units pursue off-screen players
-		// instead of continuing to walk toward the lane boundary.
+		// Lane minions (Flog) must keep their normal visible-target check.
+		// Their lane movement logic expects notFindHero() to return true when
+		// no nearby visible hero exists; a global off-screen target makes them
+		// repeatedly discard that target and appear stuck at their spawn.
+		if (isFlog() || getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+			return findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange);
+
+		// For regular AI-controlled characters, fall back to global acquisition
+		// when no hero is nearby so they can pursue off-screen opponents.
 		if (findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange))
 			return true;
 		return findEnemy2By(getGameLayer()->_CharacterArray);
