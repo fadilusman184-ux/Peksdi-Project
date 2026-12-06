@@ -4600,7 +4600,12 @@ bool CharacterBase::findEnemy(Role role, int searchRange, bool masterRange)
 {
 	if (role == Role::Hero)
 	{
-		return findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange);
+		// Prefer the normal tactical/nearby search. If no hero is in that range,
+		// fall back to global acquisition so AI units pursue off-screen players
+		// instead of continuing to walk toward the lane boundary.
+		if (findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange))
+			return true;
+		return findEnemy2By(getGameLayer()->_CharacterArray);
 	}
 	else if (role == Role::Flog)
 	{
@@ -4723,64 +4728,53 @@ CharacterBase::findEnemy2By(const vector<T *> &list)
 
 	for (auto target : list)
 	{
-		if (target->_state == State::DEAD ||
-			target->_isVisable == false ||
-			target->isKugutsu())
-		{
+		// A target being outside the camera/visibility area must not make the AI
+		// forget it. Only dead units and puppet objects are excluded here.
+		if (target->_state == State::DEAD || target->isKugutsu())
 			continue;
-		}
+
+		if (!target->isNotClone() || !target->isNotSummon())
+			continue;
 
 		sp = target->getPosition() - getPosition();
 		distance = sp.getLength();
+
+		// Keep combat-power evaluation local, but acquire the nearest enemy
+		// anywhere on the map so the character can pursue off-screen opponents.
 		if (abs(sp.x) < kAttackRange)
 		{
-			if (target->isNotClone() && target->isNotSummon())
+			int baseSkillCombatPoint = 0;
+			if (target->_isCanSkill1)
+				baseSkillCombatPoint += _sAttackCombatPoint1;
+			if (target->_isCanSkill2)
+				baseSkillCombatPoint += _sAttackCombatPoint2;
+			if (target->_isCanSkill3)
+				baseSkillCombatPoint += _sAttackCombatPoint3;
+
+			if (_group == target->_group)
 			{
-				int baseSkillCombatPoint = 0;
+				if (abs(sp.x) < getGameLayer()->currentMap->getTileSize().width * 3 && target->isNotGuardian())
+					friendCombatPoint += baseSkillCombatPoint + target->getHP() +
+						(target->getCKR() / 15000) * target->_sAttackCombatPoint4 +
+						(target->getCKR2() / 25000) * target->_sAttackCombatPoint5;
+			}
+			else if (target->isNotGuardian())
+			{
+				enemyCombatPoint += baseSkillCombatPoint + target->getHP() +
+					(target->getCKR() / 15000) * target->_sAttackCombatPoint4 +
+					(target->getCKR2() / 25000) * target->_sAttackCombatPoint5;
+			}
+		}
 
-				if (target->_isCanSkill1)
-					baseSkillCombatPoint += _sAttackCombatPoint1;
-				if (target->_isCanSkill2)
-					baseSkillCombatPoint += _sAttackCombatPoint2;
-				if (target->_isCanSkill2)
-					baseSkillCombatPoint += _sAttackCombatPoint3;
-
-				if (_group == target->_group)
-				{
-					if (abs(sp.x) < getGameLayer()->currentMap->getTileSize().width * 3)
-					{
-						if (target->isNotGuardian())
-						{
-							friendCombatPoint += baseSkillCombatPoint + target->getHP() +
-												 (target->getCKR() / 15000) * target->_sAttackCombatPoint4 +
-												 (target->getCKR2() / 25000) * target->_sAttackCombatPoint5;
-						}
-					}
-				}
-				else
-				{
-					if (target->isNotGuardian())
-					{
-						enemyCombatPoint += baseSkillCombatPoint + target->getHP() +
-											(target->getCKR() / 15000) * target->_sAttackCombatPoint4 +
-											(target->getCKR2() / 25000) * target->_sAttackCombatPoint5;
-					}
-
-					if (!target->_isInvincible && (target->getPositionX() >= getGameLayer()->currentMap->getTileSize().width * 3 && target->getPositionX() <= (getGameLayer()->currentMap->getMapSize().width - 3) * getGameLayer()->currentMap->getTileSize().width))
-					{
-						if (curDistance && curDistance > distance)
-						{
-							_mainTarget = target;
-							curDistance = distance;
-						}
-						else if (!curDistance)
-						{
-							findSome = true;
-							curDistance = distance;
-							_mainTarget = target;
-						}
-					}
-				}
+		// Acquire enemies across the whole map, including opponents near a lane
+		// end. Otherwise the AI falls back to lane movement and walks into a wall.
+		if (_group != target->_group && !target->_isInvincible)
+		{
+			if (!findSome || distance < curDistance)
+			{
+				findSome = true;
+				curDistance = distance;
+				_mainTarget = target;
 			}
 		}
 	}
