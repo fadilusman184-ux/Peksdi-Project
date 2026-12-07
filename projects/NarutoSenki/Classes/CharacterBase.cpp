@@ -4819,7 +4819,10 @@ CharacterBase::findTargetEnemyBy(const vector<T *> &list, bool isTowerDected)
 			target->_isVisable && !target->_isInvincible)
 		{
 			// float gardZone
-			bool found = getGameLayer()->playerGroup == Group::Konoha
+			// Determine the enemy base zone from THIS AI character's team,
+			// not from the human player's team. This keeps target selection
+			// symmetric for Konoha and Akatsuki AI in every game mode.
+			bool found = isKonohaGroup()
 							 ? target->getPositionX() >= 81 * 32
 							 : target->getPositionX() <= 14 * 32;
 			if (found)
