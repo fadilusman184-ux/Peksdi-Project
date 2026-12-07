@@ -4600,15 +4600,13 @@ bool CharacterBase::findEnemy(Role role, int searchRange, bool masterRange)
 {
 	if (role == Role::Hero)
 	{
-		// Lane minions (Flog) must keep their normal visible-target check.
-		// Their lane movement logic expects notFindHero() to return true when
-		// no nearby visible hero exists; a global off-screen target makes them
-		// repeatedly discard that target and appear stuck at their spawn.
-		if (isFlog() || getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		// Minions retain their original lane/nearby target behavior. Do not
+		// apply global hero pursuit to Flog units.
+		if (isFlog())
 			return findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange);
 
-		// For regular AI-controlled characters, fall back to global acquisition
-		// when no hero is nearby so they can pursue off-screen opponents.
+		// All hero AI modes, including Boss and OneVsOne, can acquire an
+		// off-screen opponent when no nearby visible opponent is available.
 		if (findEnemyBy(getGameLayer()->_CharacterArray, searchRange, masterRange))
 			return true;
 		return findEnemy2By(getGameLayer()->_CharacterArray);
@@ -4930,6 +4928,27 @@ bool CharacterBase::stepBack()
 {
 	if (_isControlled)
 		return false;
+
+	// Hero AI uses a reactive retreat: create space while the opponent is
+	// close, but switch back to pursuit as soon as the opponent pulls away.
+	// Flog minions deliberately keep the original lane movement below.
+	if (isNotFlog() && _mainTarget &&
+		_mainTarget->_state != State::DEAD &&
+		_mainTarget->_group != _group)
+	{
+		Vec2 toTarget = _mainTarget->getPosition() - getPosition();
+		if (toTarget.getLength() > 224.0f)
+		{
+			walk(toTarget.getNormalized());
+			return true;
+		}
+		if (abs(toTarget.x) > 1.0f)
+		{
+			walk(Vec2(toTarget.x > 0 ? -1.0f : 1.0f, 0));
+			return true;
+		}
+	}
+
 	Vec2 moveDirection;
 
 	if (isKonohaGroup())
@@ -4954,6 +4973,27 @@ bool CharacterBase::stepBack2()
 {
 	if (_isControlled)
 		return false;
+
+	// Apply the same close-range retreat / long-range chase rule to hero AI.
+	// This is intentionally skipped for minions so their lane behavior stays
+	// exactly as before.
+	if (isNotFlog() && _mainTarget &&
+		_mainTarget->_state != State::DEAD &&
+		_mainTarget->_group != _group)
+	{
+		Vec2 toTarget = _mainTarget->getPosition() - getPosition();
+		if (toTarget.getLength() > 224.0f)
+		{
+			walk(toTarget.getNormalized());
+			return true;
+		}
+		Vec2 retreat = getPosition() - _mainTarget->getPosition();
+		if (retreat.getLength() > 1.0f)
+		{
+			walk(retreat.getNormalized());
+			return true;
+		}
+	}
 
 	Vec2 moveDirection;
 	setRand();
