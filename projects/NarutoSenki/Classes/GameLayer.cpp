@@ -868,58 +868,26 @@ void GameLayer::cleanupAfterReturn(float dt)
 
 void GameLayer::onLeft()
 {
-	// Boss mode returns to the Lua menu while the gameplay scene is still
-	// alive underneath the result scene. Do not unload character/Guardian
-	// sprite frames or destroy Guardian nodes here: those objects can still
-	// be referenced by the active scene during the fade transition.
-	// Let the scene replacement release its children naturally.
-	if (getGameMode() == GameMode::Boss)
-	{
-		SimpleAudioEngine::sharedEngine()->stopAllEffects();
-		SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
-		lua_call_func(UiFlowKeys::kOnGameOver);
+	// Do not release sprite frames while the outgoing gameplay scene is still
+	// being rendered by TransitionFade. Cocos2d calls cleanup() on the outgoing
+	// scene only after the transition has finished; resources are released there.
+	removeKeyEventHandler();
+	SimpleAudioEngine::sharedEngine()->stopAllEffects();
+	SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
+	lua_call_func(UiFlowKeys::kOnGameOver);
+}
+
+void GameLayer::cleanup()
+{
+	// First stop every child action/selector. Then release the frame-cache
+	// entries, so no character animation can still request a frame being freed.
+	Layer::cleanup();
+
+	if (_didCleanupAssets)
 		return;
-	}
-
-	// Do not purge the process-wide notification center here. Character and
-	// HUD objects unregister their own observers as they are destroyed; a
-	// global purge can invalidate observers belonging to the menu/next scene.
-
-	CCArray *childArray = getChildren();
-	Ref *pObject;
-	CCARRAY_FOREACH(childArray, pObject)
-	{
-		auto ac = (Node *)pObject;
-		ac->unscheduleUpdate();
-		ac->unscheduleAllSelectors();
-	}
-
-	// Boss mode has a live Guardian with its own AI/actions and voice assets.
-	// Stop callbacks first, but keep the character pointers alive until their
-	// assets have been unloaded (unloadAllCharsIMG reads each character name).
-	if (getGameMode() == GameMode::Boss)
-	{
-		SimpleAudioEngine::sharedEngine()->stopAllEffects();
-		for (auto character : _CharacterArray)
-		{
-			if (!character)
-				continue;
-			character->unscheduleAllSelectors();
-			character->stopAllActions();
-		}
-	}
+	_didCleanupAssets = true;
 
 	LoadLayer::unloadAllCharsIMG(_CharacterArray);
-
-	// Now it is safe to detach the Guardian; unloading above used its name.
-	if (getGameMode() == GameMode::Boss)
-	{
-		for (auto character : _CharacterArray)
-		{
-			if (character && character->isGuardian())
-				character->removeFromParentAndCleanup(true);
-		}
-	}
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
 
 	if (_isHardCoreGame)
@@ -940,15 +908,6 @@ void GameLayer::onLeft()
 
 	removeSprites("UI.plist");
 	removeSprites("Map.plist");
-
-	// Keep the shared audio engine alive for every mode. The menu is entered
-	// immediately after this cleanup and may play UI sounds or start menu
-	// music. Calling end() here destroys the shared engine during a scene
-	// transition and can leave the next scene with an invalid audio instance.
-	SimpleAudioEngine::sharedEngine()->stopAllEffects();
-	SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
-
-	lua_call_func(UiFlowKeys::kOnGameOver);
 }
 
 void GameLayer::checkBackgroundMusic(float dt)

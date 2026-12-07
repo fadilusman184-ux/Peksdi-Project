@@ -4588,6 +4588,86 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
+	// Improve ONLY computer-controlled allies on the player's team.
+	// Enemy AI and lane minions keep their existing behavior unchanged.
+	if (!_isAI || !isCom() || _group != getGameLayer()->playerGroup ||
+		_isControlled || _state == State::DEAD || _isPausing)
+	{
+		return;
+	}
+
+	if (!isFreeState())
+		return;
+
+	// Keep sensible survival behavior, but do not retreat merely because an
+	// opponent is nearby. Healing/low-HP decisions remain handled by the game.
+	if (_isHealing && getHpPercent() < 1.0f)
+	{
+		checkHealingState();
+		return;
+	}
+
+	// Acquire the nearest enemy across the map so allies actively join fights.
+	if (!findHeroHalf() || !_mainTarget || _mainTarget->_state == State::DEAD)
+	{
+		_mainTarget = nullptr;
+		stepOn();
+		return;
+	}
+
+	Vec2 toTarget = getDistanceToTargetAndIgnoreOriginY();
+	const float dx = fabsf(toTarget.x);
+	const float dy = fabsf(toTarget.y);
+	changeSide(toTarget);
+
+	// Use available special attacks when the target is inside that skill's
+	// configured hit range. This changes ally decision-making only; damage,
+	// cooldowns, enemy AI and character statistics are untouched.
+	const bool canUseOugi2 = _isCanOugis2 && getCKR2() >= 25000 &&
+		dx <= MAX(160, _sAttackRangeX5) && dy <= MAX(96, _sAttackRangeY5);
+	const bool canUseOugi1 = _isCanOugis1 && getCKR() >= 15000 &&
+		dx <= MAX(160, _sAttackRangeX4) && dy <= MAX(96, _sAttackRangeY4);
+
+	if (canUseOugi2)
+	{
+		attack(OUGIS2);
+		return;
+	}
+	if (canUseOugi1)
+	{
+		attack(OUGIS1);
+		return;
+	}
+
+	if (_isCanSkill3 && dx <= MAX(96, _sAttackRangeX3) &&
+		dy <= MAX(72, _sAttackRangeY3))
+	{
+		attack(SKILL3);
+		return;
+	}
+	if (_isCanSkill2 && dx <= MAX(96, _sAttackRangeX2) &&
+		dy <= MAX(72, _sAttackRangeY2))
+	{
+		attack(SKILL2);
+		return;
+	}
+	if (_isCanSkill1 && dx <= MAX(96, _sAttackRangeX1) &&
+		dy <= MAX(72, _sAttackRangeY1))
+	{
+		attack(SKILL1);
+		return;
+	}
+
+	// Stay in combat instead of backing away. Close the gap when outside
+	// normal-attack range; otherwise keep pressure with the basic attack.
+	if (dx <= MAX(48, _nAttackRangeX + 32) &&
+		dy <= MAX(48, _nAttackRangeY + 24))
+	{
+		attack(NAttack);
+		return;
+	}
+
+	walk(toTarget.getNormalized());
 }
 
 void CharacterBase::doAI()
@@ -4819,10 +4899,7 @@ CharacterBase::findTargetEnemyBy(const vector<T *> &list, bool isTowerDected)
 			target->_isVisable && !target->_isInvincible)
 		{
 			// float gardZone
-			// Determine the enemy base zone from THIS AI character's team,
-			// not from the human player's team. This keeps target selection
-			// symmetric for Konoha and Akatsuki AI in every game mode.
-			bool found = isKonohaGroup()
+			bool found = getGameLayer()->playerGroup == Group::Konoha
 							 ? target->getPositionX() >= 81 * 32
 							 : target->getPositionX() <= 14 * 32;
 			if (found)

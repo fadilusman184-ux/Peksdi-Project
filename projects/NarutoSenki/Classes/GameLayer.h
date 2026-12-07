@@ -185,6 +185,8 @@ public:
 private:
 	void onEnter();
 	void onExit();
+	void cleanup() override;
+	bool _didCleanupAssets = false;
 
 	void setKeyEventHandler();
 	void removeKeyEventHandler();

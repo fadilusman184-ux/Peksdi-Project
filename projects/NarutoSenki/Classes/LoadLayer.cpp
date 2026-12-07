@@ -288,7 +288,7 @@ void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 	unloadVector.reserve(players.size());
 	for (auto player : players)
 	{
-		if (!player)
+		if (!player || player->isGuardian())
 			continue;
 
 		auto name = player->getName();
