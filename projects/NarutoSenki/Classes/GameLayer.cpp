@@ -14,6 +14,19 @@
 GameLayer *_gLayer = nullptr;
 bool _isFullScreen = false;
 
+// Keep shared match atlases loaded once for the lifetime of the process.
+// Releasing/reloading these between matches can invalidate frames referenced
+// by skill/effect actions in the next GameLayer.
+static void addMatchSpritesOnce(const string &plistName)
+{
+	static vector<string> loadedPlists;
+	if (std::find(loadedPlists.begin(), loadedPlists.end(), plistName) == loadedPlists.end())
+	{
+		addSprites(plistName);
+		loadedPlists.push_back(plistName);
+	}
+}
+
 void BattleRuntimeSystem::onGameStart(GameLayer *layer, bool skipInitFlogs, float flogSpawnDuration) const
 {
 	if (!layer)
@@ -288,7 +301,7 @@ void GameLayer::initHeros()
 		return;
 	}
 
-	addSprites("UI/hpBar/hpBar.plist");
+	addMatchSpritesOnce("UI/hpBar/hpBar.plist");
 
 	auto handler = getGameModeHandler();
 	auto herosDataVector = handler->getHerosArray();
@@ -433,7 +446,7 @@ void GameLayer::onGameStart(float dt)
 
 void GameLayer::initFlogs()
 {
-	addSprites("UI/hpBar/flogBar.plist");
+	addMatchSpritesOnce("UI/hpBar/flogBar.plist");
 
 	kName = FlogEnum::KotetsuFlog;
 	aName = FlogEnum::FemalePainFlog;
@@ -550,15 +563,15 @@ void GameLayer::initTower()
 
 void GameLayer::initEffects()
 {
-	addSprites("Effects/SkillEffect.plist");
+	addMatchSpritesOnce("Effects/SkillEffect.plist");
 	skillEffectBatch = SpriteBatchNode::create("Effects/SkillEffect.png");
 	addChild(skillEffectBatch, kSkillEffectOrder);
 
-	addSprites("Effects/DamageEffect.plist");
+	addMatchSpritesOnce("Effects/DamageEffect.plist");
 	damageEffectBatch = SpriteBatchNode::create("Effects/DamageEffect.png");
 	addChild(damageEffectBatch, kDamageEffectOrder);
 
-	addSprites("Effects/Shadows.plist");
+	addMatchSpritesOnce("Effects/Shadows.plist");
 	shadowBatch = SpriteBatchNode::create("Effects/Shadows.png");
 	addChild(shadowBatch, kShadowOrder);
 }
@@ -922,8 +935,6 @@ void GameLayer::cleanup()
 
 	if (_isHardCoreGame)
 	{
-		removeSprites(kGuardian_Han);
-		removeSprites(kGuardian_Roshi);
 		KTools::prepareFileOGG(GuardianEnum::Han, true);
 		KTools::prepareFileOGG(GuardianEnum::Roshi, true);
 	}

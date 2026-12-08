@@ -1,6 +1,18 @@
 #include "LoadLayer.h"
 #include "GameMode/GameModeImpl.h"
 
+// Skill and lane-minion atlases are reused by later matches. Load each plist
+// only once and retain its frames across match transitions.
+static void addReusableMatchSpritesOnce(const string &plistName)
+{
+	static vector<string> loadedPlists;
+	if (std::find(loadedPlists.begin(), loadedPlists.end(), plistName) == loadedPlists.end())
+	{
+		addSprites(plistName);
+		loadedPlists.push_back(plistName);
+	}
+}
+
 LoadLayer::LoadLayer()
 {
 	loadNum = 0;
@@ -94,19 +106,19 @@ void LoadLayer::preloadIMG()
 
 	if (_isHardCoreMode)
 	{
-		addSprites(kGuardian_Han);
-		addSprites(kGuardian_Roshi);
+		addReusableMatchSpritesOnce(kGuardian_Han);
+		addReusableMatchSpritesOnce(kGuardian_Roshi);
 		KTools::prepareFileOGG(GuardianEnum::Han);
 		KTools::prepareFileOGG(GuardianEnum::Roshi);
 	}
-	addSprites(kFlog_Kotetsu);
-	addSprites(kFlog_FemalePain);
+	addReusableMatchSpritesOnce(kFlog_Kotetsu);
+	addReusableMatchSpritesOnce(kFlog_FemalePain);
 
-	addSprites(kFlog_Izumo);
-	addSprites(kFlog_Kakashi);
+	addReusableMatchSpritesOnce(kFlog_Izumo);
+	addReusableMatchSpritesOnce(kFlog_Kakashi);
 
-	addSprites(kFlog_Pain);
-	addSprites(kFlog_Obito);
+	addReusableMatchSpritesOnce(kFlog_Pain);
+	addReusableMatchSpritesOnce(kFlog_Obito);
 
 	KTools::prepareFileOGG("Effect");
 	KTools::prepareFileOGG("Ougis");
@@ -134,7 +146,7 @@ void LoadLayer::perloadCharIMG(const string &name)
 
 	auto path = format("Unit/Ninja/{}/{}_Skill.plist", name, name);
 	if (FileUtils::sharedFileUtils()->isFileExist(path.c_str()))
-		addSprites(path);
+		addReusableMatchSpritesOnce(path);
 	// else
 	// CCLOG("Not found file %s", path);
 
@@ -216,11 +228,7 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 
 	const auto name = c->getName();
 
-	// perloadCharIMG() loads both the character atlas and (when present) its
-	// skill atlas. Both must be released before the next match reloads them.
-	auto skillPath = format("Unit/Ninja/{}/{}_Skill.plist", name, name);
-	if (FileUtils::sharedFileUtils()->isFileExist(skillPath.c_str()))
-		removeSprites(skillPath);
+	// Keep skill atlases cached for the next match.
 
 	removeSprites(format("Unit/Ninja/{}/{}.plist", name, name));
 
