@@ -123,14 +123,23 @@ public:
 protected:
 	void dealloc()
 	{
+		// Flogs register for combat notifications in setID(). Always detach
+		// before removal so a later notification cannot call a dead Flog.
+		CCNotificationCenter::sharedNotificationCenter()->removeAllObservers(this);
 		setState(State::DEAD);
 		unscheduleAllSelectors();
 		stopAllActions();
 
-		if (isKonohaGroup())
-			std::erase(getGameLayer()->_KonohaFlogArray, this);
-		else
-			std::erase(getGameLayer()->_AkatsukiFlogArray, this);
+		// During scene teardown the GameLayer may already be gone. Never
+		// dereference the global layer from a child destructor in that case.
+		auto layer = getGameLayer();
+		if (layer)
+		{
+			if (isKonohaGroup())
+				std::erase(layer->_KonohaFlogArray, this);
+			else
+				std::erase(layer->_AkatsukiFlogArray, this);
+		}
 
 		removeFromParent();
 	}
