@@ -148,7 +148,10 @@ GameLayer::GameLayer()
 
 GameLayer::~GameLayer()
 {
-	_gLayer = nullptr;
+	// A transition can briefly keep an outgoing layer alive while another
+	// layer is being created. Never clear the global pointer for a newer layer.
+	if (_gLayer == this)
+		_gLayer = nullptr;
 	removeKeyEventHandler();
 }
 
@@ -438,6 +441,10 @@ void GameLayer::initFlogs()
 
 void GameLayer::addFlog(float dt)
 {
+	// A queued 15-second callback may run close to the end-of-match transition.
+	if (_isGameOver || _isExiting)
+		return;
+
 	auto KonohaFlogName = kName;
 	auto AkatsukiFlogName = aName;
 
@@ -826,6 +833,13 @@ void GameLayer::onGameOver(bool isWin)
 		return;
 	_isGameOver = true;
 
+	// Stop match-level repeating callbacks immediately. In particular, the
+	// 15-second lane-minion wave must not spawn behind the result screen.
+	unschedule(schedule_selector(GameLayer::addFlog));
+	unschedule(schedule_selector(GameLayer::updateGameTime));
+	unschedule(schedule_selector(GameLayer::checkBackgroundMusic));
+	unschedule(schedule_selector(GameLayer::updateViewPoint));
+
 	removeKeyEventHandler();
 
 	if (_isPause)
@@ -889,6 +903,22 @@ void GameLayer::cleanup()
 
 	LoadLayer::unloadAllCharsIMG(_CharacterArray);
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
+
+	// These atlases are loaded for every match by GameLayer/LoadLayer.
+	// Leaving them in SpriteFrameCache causes stale per-match frames to be
+	// reused when the next match loads the same character/minion assets.
+	removeSprites("UI/hpBar/hpBar.plist");
+	removeSprites("UI/hpBar/flogBar.plist");
+	removeSprites("Effects/SkillEffect.plist");
+	removeSprites("Effects/DamageEffect.plist");
+	removeSprites("Effects/Shadows.plist");
+
+	removeSprites(kFlog_Kotetsu);
+	removeSprites(kFlog_FemalePain);
+	removeSprites(kFlog_Izumo);
+	removeSprites(kFlog_Kakashi);
+	removeSprites(kFlog_Pain);
+	removeSprites(kFlog_Obito);
 
 	if (_isHardCoreGame)
 	{
