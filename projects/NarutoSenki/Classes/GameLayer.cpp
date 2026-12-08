@@ -906,8 +906,10 @@ void GameLayer::cleanup()
 	_KonohaFlogArray.clear();
 	_AkatsukiFlogArray.clear();
 
-	removeSprites("UI.plist");
-	removeSprites("Map.plist");
+	// UI.plist and Map.plist are shared by the menu, character select and
+	// gameplay HUD. Keep these shared atlases cached after the match ends.
+	// The next scene may already have loaded and started using them while
+	// this outgoing GameLayer receives cleanup() after the fade transition.
 }
 
 void GameLayer::checkBackgroundMusic(float dt)
