@@ -917,21 +917,8 @@ void GameLayer::cleanup()
 	LoadLayer::unloadAllCharsIMG(_CharacterArray);
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
 
-	// These atlases are loaded for every match by GameLayer/LoadLayer.
-	// Leaving them in SpriteFrameCache causes stale per-match frames to be
-	// reused when the next match loads the same character/minion assets.
-	removeSprites("UI/hpBar/hpBar.plist");
-	removeSprites("UI/hpBar/flogBar.plist");
-	removeSprites("Effects/SkillEffect.plist");
-	removeSprites("Effects/DamageEffect.plist");
-	removeSprites("Effects/Shadows.plist");
-
-	removeSprites(kFlog_Kotetsu);
-	removeSprites(kFlog_FemalePain);
-	removeSprites(kFlog_Izumo);
-	removeSprites(kFlog_Kakashi);
-	removeSprites(kFlog_Pain);
-	removeSprites(kFlog_Obito);
+	// Keep the shared match atlases cached. Their loaders use add*SpritesOnce(),
+	// so removing them here would make the next match skip reloading missing frames.
 
 	if (_isHardCoreGame)
 	{
