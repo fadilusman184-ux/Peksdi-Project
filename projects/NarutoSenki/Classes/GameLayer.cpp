@@ -920,6 +920,31 @@ void GameLayer::onLeft()
 
 void GameLayer::cleanup()
 {
+	// Combat observers live in the process-wide CCNotificationCenter, not in
+	// this GameLayer. Layer::cleanup() stops child actions but does not remove
+	// those observers. If they survive this match, the next match's
+	// "acceptAttack" notification can call CharacterBase::acceptAttack() on
+	// a character from the previous match (use-after-free / stale target).
+	// Detach every combat observer while the unit pointers are still valid.
+	auto notificationCenter = CCNotificationCenter::sharedNotificationCenter();
+	auto detachCombatObserver = [&](auto &&self, CharacterBase *unit) -> void {
+		if (!unit)
+			return;
+
+		notificationCenter->removeObserver(unit, "acceptAttack");
+		for (auto summon : unit->getMonsterArray())
+			self(self, summon);
+	};
+
+	for (auto hero : _CharacterArray)
+		detachCombatObserver(detachCombatObserver, hero);
+	for (auto tower : _TowerArray)
+		detachCombatObserver(detachCombatObserver, tower);
+	for (auto flog : _KonohaFlogArray)
+		detachCombatObserver(detachCombatObserver, flog);
+	for (auto flog : _AkatsukiFlogArray)
+		detachCombatObserver(detachCombatObserver, flog);
+
 	// First stop every child action/selector. Then release the frame-cache
 	// entries, so no character animation can still request a frame being freed.
 	Layer::cleanup();
