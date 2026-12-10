@@ -38,6 +38,9 @@ void SelectLayer::onGameStart()
 	SimpleAudioEngine::sharedEngine()->stopBackgroundMusic(true);
 	SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
 
+	// Remove persistent menu snow before entering the loading/gameplay flow.
+	Director::sharedDirector()->setNotificationNode(NULL);
+
 	Scene *loadScene = Scene::create();
 	LoadLayer *loadLayer = LoadLayer::create();
 
