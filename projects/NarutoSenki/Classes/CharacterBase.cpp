@@ -976,6 +976,8 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 {
 	if (ationArray == nullptr || ationArray->count() == 0)
 		return nullptr;
+	if (fps == 0)
+		fps = 10;
 
 	Vector<SpriteFrame *> spriteFrames;
 	Vector<FiniteTimeAction *> list;
@@ -996,14 +998,18 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 			if (key == "f")
 			{
 				auto frame = getSpriteFrame(keyValue);
-				spriteFrames.pushBack(frame);
+				if (frame)
+					spriteFrames.pushBack(frame);
 			}
 			else
 			{
-				tempAnimation = Animation::createWithSpriteFrames(spriteFrames, 1.0f / fps);
-				tempAction = Animate::create(tempAnimation);
-
-				list.pushBack(tempAction);
+				if (!spriteFrames.empty())
+				{
+					tempAnimation = Animation::createWithSpriteFrames(spriteFrames, 1.0f / fps);
+					tempAction = tempAnimation ? Animate::create(tempAnimation) : nullptr;
+					if (tempAction)
+						list.pushBack(tempAction);
+				}
 				if (key == "setAttackBox")
 				{
 					auto call = CallFunc::create(std::bind(&CharacterBase::setAttackBox, this, keyValue));
@@ -1128,9 +1134,13 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 				}
 				else if (key == "setShadow")
 				{
-					auto frame = spriteFrames.at(spriteFrames.size() - 1);
-					auto call = CallFunc::create(std::bind(&CharacterBase::setShadow, this, frame));
-					list.pushBack(call);
+					if (!spriteFrames.empty())
+					{
+						auto frame = spriteFrames.at(spriteFrames.size() - 1);
+						auto call = CallFunc::create(std::bind(&CharacterBase::setShadow, this, frame));
+						if (call)
+							list.pushBack(call);
+					}
 				}
 				else if (key == "setTransform")
 				{
@@ -1161,13 +1171,20 @@ FiniteTimeAction *CharacterBase::createAnimation(CCArray *ationArray, uint8_t fp
 	if (!spriteFrames.empty())
 	{
 		tempAnimation = Animation::createWithSpriteFrames(spriteFrames, 1.0f / fps);
-		tempAction = Animate::create(tempAnimation);
-		list.pushBack(tempAction);
+		tempAction = tempAnimation ? Animate::create(tempAnimation) : nullptr;
+		if (tempAction)
+			list.pushBack(tempAction);
 	}
+
+	if (list.empty())
+		return nullptr;
 
 	if (isLoop)
 	{
-		seq = RepeatForever::create(Sequence::create(list));
+		auto sequence = Sequence::create(list);
+		if (!sequence)
+			return nullptr;
+		seq = RepeatForever::create(sequence);
 	}
 	else
 	{
@@ -1552,45 +1569,60 @@ void CharacterBase::removeDamageDisplay(CCNode *damageDisplay)
 
 void CharacterBase::setDamgeEffect(const string &type)
 {
-	if (isPlayer() || abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
-	{
-		if (damageEffectCount < 2)
-		{
-			if (isNotFlog())
-			{
-				Effect *ef = Effect::create(type, this);
-				getGameLayer()->damageEffectBatch->addChild(ef, 5000);
-			}
-			else
-			{
-				Effect *ef = Effect::create(type, this);
-				getGameLayer()->damageEffectBatch->addChild(ef);
-			}
+	auto layer = getGameLayer();
+	if (!layer || !getParent() || !layer->damageEffectBatch)
+		return;
+	auto viewer = layer->currentPlayer;
+	if (!isPlayer() && (!viewer ||
+		abs((getPosition() - viewer->getPosition()).x) >= winSize.width / 2))
+		return;
+	if (damageEffectCount >= 2)
+		return;
 
-			damageEffectCount++;
-		}
-	}
+	Effect *ef = Effect::create(type, this);
+	if (!ef)
+		return;
+	if (isNotFlog())
+		layer->damageEffectBatch->addChild(ef, 5000);
+	else
+		layer->damageEffectBatch->addChild(ef);
+	damageEffectCount++;
 }
 
 void CharacterBase::setSkillEffect(const string &type)
 {
-	if (isPlayer() ||
-		abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+	// Skill animation callbacks can outlive the match layer during a scene
+	// transition. Never dereference a missing layer, viewer, effect, or batch.
+	auto layer = getGameLayer();
+	if (!layer || !getParent())
+		return;
+
+	auto viewer = layer->currentPlayer;
+	if (!isPlayer())
 	{
-		Effect *ef = Effect::create(type, this);
-		if (type == "Bagua" ||
-			type == "Kujiyose")
-		{
-			getGameLayer()->addChild(ef, -500);
-		}
-		else if (type == "DarkFlame")
-		{
-			getGameLayer()->addChild(ef, -ef->getPositionY());
-		}
-		else
-		{
-			getGameLayer()->skillEffectBatch->addChild(ef);
-		}
+		if (!viewer ||
+			abs((getPosition() - viewer->getPosition()).x) >= winSize.width / 2)
+			return;
+	}
+
+	Effect *ef = Effect::create(type, this);
+	if (!ef)
+		return;
+
+	if (type == "Bagua" || type == "Kujiyose")
+	{
+		layer->addChild(ef, -500);
+	}
+	else if (type == "DarkFlame")
+	{
+		layer->addChild(ef, -ef->getPositionY());
+	}
+	else if (layer->skillEffectBatch)
+	{
+		layer->skillEffectBatch->addChild(ef);
+	}
+	else
+	{
 	}
 }
 
@@ -1933,17 +1965,20 @@ void CharacterBase::disableEffect()
 
 void CharacterBase::setSound(const string &file)
 {
+	auto layer = getGameLayer();
+	if (!layer || !getParent())
+		return;
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice"))
 	{
 		bool _isPlayable = false;
-		if (isPlayer() ||
-			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+		if (isPlayer() || (layer->currentPlayer &&
+			abs((getPosition() - layer->currentPlayer->getPosition()).x) < winSize.width / 2))
 		{
 			_isPlayable = true;
 		}
-		if (getGameLayer()->controlChar)
+		if (layer->controlChar)
 		{
-			if (abs((getPosition() - getGameLayer()->controlChar->getPosition()).x) < winSize.width / 2)
+			if (abs((getPosition() - layer->controlChar->getPosition()).x) < winSize.width / 2)
 			{
 				_isPlayable = true;
 			}
@@ -1959,17 +1994,20 @@ void CharacterBase::setSound(const string &file)
 
 void CharacterBase::setDSound(const string &file)
 {
+	auto layer = getGameLayer();
+	if (!layer || !getParent())
+		return;
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice"))
 	{
 		bool _isPlayable = false;
-		if (isPlayer() ||
-			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+		if (isPlayer() || (layer->currentPlayer &&
+			abs((getPosition() - layer->currentPlayer->getPosition()).x) < winSize.width / 2))
 		{
 			_isPlayable = true;
 		}
-		if (getGameLayer()->controlChar)
+		if (layer->controlChar)
 		{
-			if (abs((getPosition() - getGameLayer()->controlChar->getPosition()).x) < winSize.width / 2)
+			if (abs((getPosition() - layer->controlChar->getPosition()).x) < winSize.width / 2)
 			{
 				_isPlayable = true;
 			}
@@ -1985,6 +2023,9 @@ void CharacterBase::setDSound(const string &file)
 
 void CharacterBase::setAttackBox(const string &effectType)
 {
+	auto layer = getGameLayer();
+	if (!layer || !getParent())
+		return;
 	_effectType = effectType;
 
 	if (_state == State::HURT)
@@ -1997,7 +2038,7 @@ void CharacterBase::setAttackBox(const string &effectType)
 
 			if (isPlayer())
 			{
-				getGameLayer()->setHPLose(getHpPercent());
+				layer->setHPLose(getHpPercent());
 			}
 
 			_attackType = _spcAttackType1;
@@ -2031,14 +2072,14 @@ void CharacterBase::setAttackBox(const string &effectType)
 
 	if (isPlayer())
 	{
-		if ((_state == State::OATTACK || _state == State::O2ATTACK) && _isHitOne == true && !getGameLayer()->_isShacking)
+		if ((_state == State::OATTACK || _state == State::O2ATTACK) && _isHitOne == true && !layer->_isShacking)
 		{
-			getGameLayer()->_isShacking = true;
+			layer->_isShacking = true;
 			Scene *f = Director::sharedDirector()->getRunningScene();
 			auto call = CallFunc::create(std::bind(&CharacterBase::disableShack, this));
 			f->runAction(newSequence(CCShake::create(0.05f, 12), call));
 		}
-		if (getGameLayer()->_isAttackButtonRelease && _state == State::NATTACK && !_isOnlySkillLocked && !_isAI)
+		if (layer->_isAttackButtonRelease && _state == State::NATTACK && !_isOnlySkillLocked && !_isAI)
 		{
 			idle();
 			return;
@@ -2076,6 +2117,9 @@ void CharacterBase::disableShack()
 
 void CharacterBase::setMove(int moveLength)
 {
+	auto layer = getGameLayer();
+	if (!layer || !layer->currentMap || !getParent())
+		return;
 	if (getKnockLength())
 	{
 		if (getKnockLength() == 1)
@@ -2084,8 +2128,8 @@ void CharacterBase::setMove(int moveLength)
 		moveLength = getKnockLength();
 	}
 
-	if (getPositionX() > getGameLayer()->currentMap->getTileSize().width &&
-		getPositionX() < (getGameLayer()->currentMap->getMapSize().width - 1) * getGameLayer()->currentMap->getTileSize().width)
+	if (getPositionX() > layer->currentMap->getTileSize().width &&
+		getPositionX() < (layer->currentMap->getMapSize().width - 1) * layer->currentMap->getTileSize().width)
 	{
 		ActionInterval *mv;
 		if (_state == State::HURT)
@@ -2132,8 +2176,11 @@ void CharacterBase::setJump(bool jumpDirection)
 
 void CharacterBase::setCharge(int moveLength)
 {
-	if ((getPositionX() < getGameLayer()->currentMap->getTileSize().width && _isFlipped) ||
-		(getPositionX() > (getGameLayer()->currentMap->getMapSize().width - 1) * getGameLayer()->currentMap->getTileSize().width && !_isFlipped))
+	auto layer = getGameLayer();
+	if (!layer || !layer->currentMap || !getParent())
+		return;
+	if ((getPositionX() < layer->currentMap->getTileSize().width && _isFlipped) ||
+		(getPositionX() > (layer->currentMap->getMapSize().width - 1) * layer->currentMap->getTileSize().width && !_isFlipped))
 	{
 		return;
 	}
@@ -2147,8 +2194,11 @@ void CharacterBase::setCharge(int moveLength)
 // without getCollider
 void CharacterBase::setChargeB(int moveLength)
 {
-	if ((getPositionX() < getGameLayer()->currentMap->getTileSize().width && _isFlipped) ||
-		(getPositionX() > (getGameLayer()->currentMap->getMapSize().width - 1) * getGameLayer()->currentMap->getTileSize().width && !_isFlipped))
+	auto layer = getGameLayer();
+	if (!layer || !layer->currentMap || !getParent())
+		return;
+	if ((getPositionX() < layer->currentMap->getTileSize().width && _isFlipped) ||
+		(getPositionX() > (layer->currentMap->getMapSize().width - 1) * layer->currentMap->getTileSize().width && !_isFlipped))
 	{
 		return;
 	}
@@ -4588,8 +4638,9 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
-	// A character can still have a queued AI callback while a match is ending.
-	// Never use the global GameLayer pointer until the current match is valid.
+	// AI callbacks are scheduled on each character and may be queued while a
+	// match is being torn down. Resolve the layer once and stop safely if it
+	// is no longer available.
 	auto layer = getGameLayer();
 	if (!layer || !layer->currentMap || layer->_isExiting || layer->_isGameOver ||
 		!_isAI || !isCom() || _group != layer->playerGroup ||
@@ -4611,7 +4662,7 @@ void CharacterBase::setAI(float dt)
 
 	// Acquire the nearest enemy across the map so allies actively join fights.
 	if (!findHeroHalf() || !_mainTarget || _mainTarget->_state == State::DEAD ||
-		_mainTarget->getParent() == nullptr)
+		_mainTarget->getParent() == nullptr || _mainTarget->getGameLayer() != layer)
 	{
 		_mainTarget = nullptr;
 		stepOn();
