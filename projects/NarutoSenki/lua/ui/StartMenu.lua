@@ -6,6 +6,9 @@ ns.StartMenu = StartMenu
 function StartMenu:init()
     log('Initial StartMenu...')
 
+    -- Start one persistent snow effect for all menu layers.
+    SnowSystem.startSnow()
+
     audio.setSoundsVolume(0.5)
 
     tools.addSprites('Menu.plist')

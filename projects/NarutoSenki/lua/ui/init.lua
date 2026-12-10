@@ -28,6 +28,7 @@
 ]]
 
 require 'ui.GameScene'
+require 'ui.SnowSystem'
 
 require 'ui.SelectButton'
 
