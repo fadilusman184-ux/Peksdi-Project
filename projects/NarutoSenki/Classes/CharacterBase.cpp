@@ -4588,9 +4588,15 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
+	// Resolve the game layer before reading its state. The scheduled AI callback
+	// can run while a match is being closed or between scene transitions.
+	GameLayer *layer = getGameLayer();
+	if (!layer)
+		return;
+
 	// Improve ONLY computer-controlled allies on the player's team.
 	// Enemy AI and lane minions keep their existing behavior unchanged.
-	if (!_isAI || !isCom() || _group != getGameLayer()->playerGroup ||
+	if (!_isAI || !isCom() || _group != layer->playerGroup ||
 		_isControlled || _state == State::DEAD || _isPausing)
 	{
 		return;
