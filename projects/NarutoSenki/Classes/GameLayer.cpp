@@ -29,12 +29,22 @@ static void addMatchSpritesOnce(const string &plistName)
 
 void BattleRuntimeSystem::onGameStart(GameLayer *layer, bool skipInitFlogs, float flogSpawnDuration) const
 {
-	if (!layer)
+	if (!layer || layer->_isExiting || layer->_isGameOver)
 		return;
 
 	layer->_isStarted = true;
-	layer->getHudLayer()->openingSprite->removeFromParent();
-	layer->getHudLayer()->openingSprite = nullptr;
+
+	// The opening overlay can already be removed by a mode transition or
+	// scene cleanup. Do not dereference it blindly when the start callback
+	// runs (the callback is scheduled asynchronously).
+	auto hud = layer->getHudLayer();
+	if (hud && hud->openingSprite)
+	{
+		auto opening = hud->openingSprite;
+		hud->openingSprite = nullptr;
+		opening->removeFromParent();
+	}
+
 	layer->schedule(schedule_selector(GameLayer::updateGameTime), 1.0f);
 	layer->schedule(schedule_selector(GameLayer::checkBackgroundMusic), 2.0f);
 	if (!skipInitFlogs)
