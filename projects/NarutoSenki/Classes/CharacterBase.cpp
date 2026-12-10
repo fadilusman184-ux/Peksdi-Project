@@ -4588,15 +4588,11 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
-	// Resolve the game layer before reading its state. The scheduled AI callback
-	// can run while a match is being closed or between scene transitions.
-	GameLayer *layer = getGameLayer();
-	if (!layer)
-		return;
-
-	// Improve ONLY computer-controlled allies on the player's team.
-	// Enemy AI and lane minions keep their existing behavior unchanged.
-	if (!_isAI || !isCom() || _group != layer->playerGroup ||
+	// A character can still have a queued AI callback while a match is ending.
+	// Never use the global GameLayer pointer until the current match is valid.
+	auto layer = getGameLayer();
+	if (!layer || !layer->currentMap || layer->_isExiting || layer->_isGameOver ||
+		!_isAI || !isCom() || _group != layer->playerGroup ||
 		_isControlled || _state == State::DEAD || _isPausing)
 	{
 		return;
@@ -4614,7 +4610,8 @@ void CharacterBase::setAI(float dt)
 	}
 
 	// Acquire the nearest enemy across the map so allies actively join fights.
-	if (!findHeroHalf() || !_mainTarget || _mainTarget->_state == State::DEAD)
+	if (!findHeroHalf() || !_mainTarget || _mainTarget->_state == State::DEAD ||
+		_mainTarget->getParent() == nullptr)
 	{
 		_mainTarget = nullptr;
 		stepOn();

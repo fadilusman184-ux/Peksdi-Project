@@ -29,22 +29,12 @@ static void addMatchSpritesOnce(const string &plistName)
 
 void BattleRuntimeSystem::onGameStart(GameLayer *layer, bool skipInitFlogs, float flogSpawnDuration) const
 {
-	if (!layer || layer->_isExiting || layer->_isGameOver)
+	if (!layer)
 		return;
 
 	layer->_isStarted = true;
-
-	// The opening overlay can already be removed by a mode transition or
-	// scene cleanup. Do not dereference it blindly when the start callback
-	// runs (the callback is scheduled asynchronously).
-	auto hud = layer->getHudLayer();
-	if (hud && hud->openingSprite)
-	{
-		auto opening = hud->openingSprite;
-		hud->openingSprite = nullptr;
-		opening->removeFromParent();
-	}
-
+	layer->getHudLayer()->openingSprite->removeFromParent();
+	layer->getHudLayer()->openingSprite = nullptr;
 	layer->schedule(schedule_selector(GameLayer::updateGameTime), 1.0f);
 	layer->schedule(schedule_selector(GameLayer::checkBackgroundMusic), 2.0f);
 	if (!skipInitFlogs)
@@ -862,6 +852,20 @@ void GameLayer::onGameOver(bool isWin)
 	unschedule(schedule_selector(GameLayer::updateGameTime));
 	unschedule(schedule_selector(GameLayer::checkBackgroundMusic));
 	unschedule(schedule_selector(GameLayer::updateViewPoint));
+
+	// Stop per-character AI callbacks as soon as this match ends. These
+	// callbacks belong to child characters, not to GameLayer, so unscheduling
+	// only GameLayer callbacks leaves old AI running behind the result scene.
+	// Clear retained target references as well, so the outgoing match cannot
+	// keep references to characters that will be removed during cleanup.
+	for (auto hero : _CharacterArray)
+	{
+		if (hero)
+		{
+			hero->unschedule(schedule_selector(CharacterBase::setAI));
+			hero->_mainTarget = nullptr;
+		}
+	}
 
 	removeKeyEventHandler();
 
