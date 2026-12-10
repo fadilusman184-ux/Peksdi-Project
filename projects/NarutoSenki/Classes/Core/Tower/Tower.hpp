@@ -87,6 +87,10 @@ public:
 
 	void dealloc()
 	{
+		// Tower registers itself as an "acceptAttack" notification observer in setID().
+		// Detach before removing the Tower so later skill/attack notifications cannot
+		// call CharacterBase::acceptAttack() on a destroyed Tower instance.
+		CCNotificationCenter::sharedNotificationCenter()->removeAllObservers(this);
 		unschedule(schedule_selector(CharacterBase::setAI));
 		setState(State::DEAD);
 		stopAllActions();
