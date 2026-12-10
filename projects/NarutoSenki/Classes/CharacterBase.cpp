@@ -1552,50 +1552,46 @@ void CharacterBase::removeDamageDisplay(CCNode *damageDisplay)
 
 void CharacterBase::setDamgeEffect(const string &type)
 {
-	auto layer = getGameLayer();
-	if (!layer || !getParent() || !layer->damageEffectBatch)
-		return;
+	if (isPlayer() || abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+	{
+		if (damageEffectCount < 2)
+		{
+			if (isNotFlog())
+			{
+				Effect *ef = Effect::create(type, this);
+				getGameLayer()->damageEffectBatch->addChild(ef, 5000);
+			}
+			else
+			{
+				Effect *ef = Effect::create(type, this);
+				getGameLayer()->damageEffectBatch->addChild(ef);
+			}
 
-	auto viewer = layer->currentPlayer;
-	if (!isPlayer() && (!viewer ||
-		abs((getPosition() - viewer->getPosition()).x) >= winSize.width / 2))
-		return;
-	if (damageEffectCount >= 2)
-		return;
-
-	Effect *ef = Effect::create(type, this);
-	if (!ef)
-		return;
-	if (isNotFlog())
-		layer->damageEffectBatch->addChild(ef, 5000);
-	else
-		layer->damageEffectBatch->addChild(ef);
-	damageEffectCount++;
+			damageEffectCount++;
+		}
+	}
 }
 
 void CharacterBase::setSkillEffect(const string &type)
 {
-	auto layer = getGameLayer();
-	if (!layer || !getParent())
-		return;
-
-	auto viewer = layer->currentPlayer;
-	if (!isPlayer() && (!viewer ||
-		abs((getPosition() - viewer->getPosition()).x) >= winSize.width / 2))
-		return;
-
-	Effect *ef = Effect::create(type, this);
-	if (!ef)
-		return;
-
-	if (type == "Bagua" || type == "Kujiyose")
-		layer->addChild(ef, -500);
-	else if (type == "DarkFlame")
-		layer->addChild(ef, -ef->getPositionY());
-	else if (layer->skillEffectBatch)
-		layer->skillEffectBatch->addChild(ef);
-	else
-		ef->removeFromParent();
+	if (isPlayer() ||
+		abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+	{
+		Effect *ef = Effect::create(type, this);
+		if (type == "Bagua" ||
+			type == "Kujiyose")
+		{
+			getGameLayer()->addChild(ef, -500);
+		}
+		else if (type == "DarkFlame")
+		{
+			getGameLayer()->addChild(ef, -ef->getPositionY());
+		}
+		else
+		{
+			getGameLayer()->skillEffectBatch->addChild(ef);
+		}
+	}
 }
 
 void CharacterBase::setItem(ABType type)
@@ -1937,17 +1933,23 @@ void CharacterBase::disableEffect()
 
 void CharacterBase::setSound(const string &file)
 {
-	auto layer = getGameLayer();
-	if (!layer || !getParent())
-		return;
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice"))
 	{
-		bool playable = isPlayer();
-		if (!playable && layer->currentPlayer)
-			playable = abs((getPosition() - layer->currentPlayer->getPosition()).x) < winSize.width / 2;
-		if (layer->controlChar && abs((getPosition() - layer->controlChar->getPosition()).x) < winSize.width / 2)
-			playable = true;
-		if (playable)
+		bool _isPlayable = false;
+		if (isPlayer() ||
+			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+		{
+			_isPlayable = true;
+		}
+		if (getGameLayer()->controlChar)
+		{
+			if (abs((getPosition() - getGameLayer()->controlChar->getPosition()).x) < winSize.width / 2)
+			{
+				_isPlayable = true;
+			}
+		}
+
+		if (_isPlayable)
 		{
 			SimpleAudioEngine::sharedEngine()->preloadEffect(file.c_str());
 			SimpleAudioEngine::sharedEngine()->playEffect(file.c_str());
@@ -1957,17 +1959,23 @@ void CharacterBase::setSound(const string &file)
 
 void CharacterBase::setDSound(const string &file)
 {
-	auto layer = getGameLayer();
-	if (!layer || !getParent())
-		return;
 	if (UserDefault::sharedUserDefault()->getBoolForKey("isVoice"))
 	{
-		bool playable = isPlayer();
-		if (!playable && layer->currentPlayer)
-			playable = abs((getPosition() - layer->currentPlayer->getPosition()).x) < winSize.width / 2;
-		if (layer->controlChar && abs((getPosition() - layer->controlChar->getPosition()).x) < winSize.width / 2)
-			playable = true;
-		if (playable && _isHitOne)
+		bool _isPlayable = false;
+		if (isPlayer() ||
+			abs((getPosition() - getGameLayer()->currentPlayer->getPosition()).x) < winSize.width / 2)
+		{
+			_isPlayable = true;
+		}
+		if (getGameLayer()->controlChar)
+		{
+			if (abs((getPosition() - getGameLayer()->controlChar->getPosition()).x) < winSize.width / 2)
+			{
+				_isPlayable = true;
+			}
+		}
+
+		if (_isPlayable && _isHitOne)
 		{
 			SimpleAudioEngine::sharedEngine()->preloadEffect(file.c_str());
 			SimpleAudioEngine::sharedEngine()->playEffect(file.c_str());
@@ -4580,9 +4588,8 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
-	// AI callbacks are scheduled on each character and may be queued while a
-	// match is being torn down. Resolve the layer once and stop safely if it
-	// is no longer available.
+	// A character can still have a queued AI callback while a match is ending.
+	// Never use the global GameLayer pointer until the current match is valid.
 	auto layer = getGameLayer();
 	if (!layer || !layer->currentMap || layer->_isExiting || layer->_isGameOver ||
 		!_isAI || !isCom() || _group != layer->playerGroup ||
@@ -4604,7 +4611,7 @@ void CharacterBase::setAI(float dt)
 
 	// Acquire the nearest enemy across the map so allies actively join fights.
 	if (!findHeroHalf() || !_mainTarget || _mainTarget->_state == State::DEAD ||
-		_mainTarget->getParent() == nullptr || _mainTarget->getGameLayer() != layer)
+		_mainTarget->getParent() == nullptr)
 	{
 		_mainTarget = nullptr;
 		stepOn();
