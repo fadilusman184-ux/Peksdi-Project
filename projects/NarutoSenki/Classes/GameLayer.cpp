@@ -1,4 +1,5 @@
 #include "Defines.h"
+#include <utility>
 #include "CharacterBase.h"
 #include "GameLayer.h"
 #include "BGLayer.h"
@@ -331,10 +332,10 @@ void GameLayer::initHeros()
 			const int slot = isKonoha ? konohaSlot++ : akatsukiSlot++;
 			const float inwardOffset = static_cast<float>(slot * 24);
 			const float spawnY = 80.0f + static_cast<float>(slot * 40);
-			const Vec2 spawn = isKonoha
+			Vec2 spawn = isKonoha
 				? Vec2(432.0f + inwardOffset, spawnY)
 				: Vec2(2608.0f - inwardOffset, spawnY);
-			data.setSpawnPoint(spawn);
+			data.setSpawnPoint(std::move(spawn));
 			data.isInit = true;
 			addHero(data, charId++);
 		}
