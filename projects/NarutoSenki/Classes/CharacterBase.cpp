@@ -141,6 +141,10 @@ CharacterBase::CharacterBase()
 
 	_isAI = false;
 
+	_afterimageLastPosition = Vec2::ZERO;
+	_afterimageElapsed = 0.0f;
+	_afterimagePositionInitialized = false;
+
 	_actionFlag = ActionFlag::None;
 
 	_affectedByTower = false;
@@ -243,6 +247,62 @@ void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &att
 
 void CharacterBase::update(float dt)
 {
+	// Fast-movement afterimage. This is purely visual: it does not clone the
+	// character object, AI, collision body, or attack boxes.
+	GameLayer *afterimageLayer = getGameLayer();
+	if (afterimageLayer && afterimageLayer->currentMap && !afterimageLayer->_isGameOver && !afterimageLayer->_isExiting &&
+		_state != State::DEAD && isVisible() && dt > 0.0f)
+	{
+		const Vec2 currentPosition = getPosition();
+		if (!_afterimagePositionInitialized)
+		{
+			_afterimageLastPosition = currentPosition;
+			_afterimagePositionInitialized = true;
+		}
+		else
+		{
+			const float movementSpeed = (currentPosition - _afterimageLastPosition).length() / dt;
+			_afterimageElapsed += dt;
+			const bool cameraShakeActive = afterimageLayer->_isShacking;
+			const float speedThreshold = cameraShakeActive ? 180.0f : 460.0f;
+			const float spawnInterval = cameraShakeActive ? 0.035f : 0.045f;
+			// Dash/teleport-like movement only; during impact shake, use a softer trail.
+			if (movementSpeed >= speedThreshold && _afterimageElapsed >= spawnInterval && getTexture())
+			{
+				Sprite *afterimage = Sprite::createWithTexture(getTexture());
+				if (afterimage)
+				{
+					afterimage->setTextureRect(getTextureRect(), isTextureRectRotated(), getContentSize());
+					afterimage->setAnchorPoint(getAnchorPoint());
+					afterimage->setPosition(_afterimageLastPosition);
+					afterimage->setScaleX(getScaleX());
+					afterimage->setScaleY(getScaleY());
+					afterimage->setRotation(getRotation());
+					afterimage->setFlipX(isFlipX());
+					afterimage->setColor(getColor());
+					afterimage->setOpacity(cameraShakeActive ? 55 : 90);
+					afterimage->setBlendFunc(getBlendFunc());
+					afterimageLayer->addChild(afterimage, -static_cast<int>(_afterimageLastPosition.y) - 1);
+					afterimage->runAction(Sequence::create(
+						FadeOut::create(cameraShakeActive ? 0.10f : 0.12f),
+						CallFunc::create([afterimage]() { afterimage->removeFromParent(); }),
+						nullptr));
+				}
+				_afterimageElapsed = 0.0f;
+			}
+			else if (movementSpeed < speedThreshold)
+			{
+				_afterimageElapsed = 0.0f;
+			}
+			_afterimageLastPosition = currentPosition;
+		}
+	}
+	else
+	{
+		_afterimagePositionInitialized = false;
+		_afterimageElapsed = 0.0f;
+	}
+
 	if (_healBuffEffect)
 	{
 		_healBuffEffect->setPositionX(getContentSize().width / 2 + (_isFlipped ? 2 : -2));

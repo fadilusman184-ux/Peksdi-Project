@@ -83,22 +83,22 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	else
 		playerPoint = layer->currentPlayer->getPosition();
 
-	int mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
-	int mapPixelHeight = layer->currentMap->getMapSize().height * layer->currentMap->getTileSize().height;
-	int x;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
-	{
-		// Keep the duel camera fixed at the center of the chosen map (one-screen arena).
-		x = mapPixelWidth / 2;
-	}
-	else
-	{
-		x = MAX(playerPoint.x, winSize.width / 2);
-		x = MIN(x, mapPixelWidth - winSize.width / 2);
-	}
-	int y = MAX(playerPoint.y, winSize.height / 2);
-	y = MIN(y, mapPixelHeight - winSize.height / 2);
-	layer->setPosition(Vec2(winSize.width / 2, y) - Vec2(x, y));
+	if (!layer->currentMap)
+		return;
+
+	// All modes, including 1vs1 and Boss, follow the active player horizontally.
+	// Clamp the camera to the existing map edges so the map is never extended.
+	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+	float x = MAX(playerPoint.x, winSize.width / 2.0f);
+	x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+	const Vec2 targetPosition(winSize.width / 2.0f - x, 0.0f);
+	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
+
+	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
+	Vec2 shakeOffset = Vec2::ZERO;
+	if (layer->_isShacking)
+		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
+	layer->setPosition(smoothPosition + shakeOffset);
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const

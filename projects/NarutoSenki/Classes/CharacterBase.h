@@ -244,6 +244,11 @@ public:
 	PROP(Vec2, _velocity, Velocity);
 	PROP(Vec2, _desiredPosition, DesiredPosition);
 
+	// Lightweight visual afterimage tracking; does not affect movement or hitboxes.
+	Vec2 _afterimageLastPosition;
+	float _afterimageElapsed;
+	bool _afterimagePositionInitialized;
+
 	// actions
 	PPROP_PTR(FiniteTimeAction, _idleAction, IdleAction);
 	PPROP_PTR(FiniteTimeAction, _nAttackAction, NAttackAction);
