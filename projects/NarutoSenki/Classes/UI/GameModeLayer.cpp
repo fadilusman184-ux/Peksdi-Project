@@ -5,6 +5,44 @@
 
 extern const GameData kDefaultGameData;
 
+// Read one mode's visual layout from lua/config.lua.
+// Lua coordinates use the project's 570x320 design resolution.
+static bool getModeImageLayoutFromLua(int modeIndex, float &x, float &y, float &scaleX, float &scaleY)
+{
+    auto pStack = get_luastack;
+    auto state = pStack->getLuaState();
+
+    lua_getglobal(state, "MODE_IMAGE_LAYOUT");
+    if (!lua_istable(state, -1))
+    {
+        lua_pop(state, 1);
+        return false;
+    }
+
+    lua_rawgeti(state, -1, modeIndex + 1);
+    if (!lua_istable(state, -1))
+    {
+        lua_pop(state, 2);
+        return false;
+    }
+
+    const auto readNumber = [state](const char *key, float &value)
+    {
+        lua_getfield(state, -1, key);
+        if (lua_isnumber(state, -1))
+            value = static_cast<float>(lua_tonumber(state, -1));
+        lua_pop(state, 1);
+    };
+
+    readNumber("x", x);
+    readNumber("y", y);
+    readNumber("scaleX", scaleX);
+    readNumber("scaleY", scaleY);
+
+    lua_pop(state, 2);
+    return true;
+}
+
 // const GameModeData &GameModeData::from(const char *path)
 // {
 //     GameModeData data = {}
@@ -38,43 +76,46 @@ bool GameModeLayer::init()
 
 	initModeData();
 
-	// init menus
-	// const int padding = -10;
-	// const int width = 100;
+	// Init mode images. Defaults preserve the original layout if Lua settings are absent.
 	const int offset = (winSize.width - 460) / 2 + 100 / 2;
 	const float posY = (winSize.height / 2) + 30;
-	for (int i = 0; i < 3; i++)
+	for (size_t i = 0; i < GameMode::__Internal_Max_Length; i++)
 	{
 		auto mode_btn = ModeMenuButton::create(format("GameMode/{}.png", i + 1));
 		mode_btn->mode = (GameMode)i;
 		mode_btn->setDelegate(this);
-		mode_btn->setPositionX(offset);
-		mode_btn->setPositionY((posY + 55 + 7.5f) - i * (55 + 7.5f));
-		menuButtons[i] = mode_btn;
-		addChild(mode_btn);
-	}
-	for (int i = 3; i < 6; i++)
-	{
-		auto mode_btn = ModeMenuButton::create(format("GameMode/{}.png", i + 1));
-		mode_btn->mode = (GameMode)i;
-		mode_btn->setDelegate(this);
-		mode_btn->setPositionX(offset + 10 + (i - 2) * (80 + 5));
-		mode_btn->setPositionY(posY);
-		menuButtons[i] = mode_btn;
-		addChild(mode_btn);
-		// init animation
-		// auto delay = DelayTime::create(i * 0.3f);
-		// auto move = MoveTo::create(0.5f, Vec2((i - 1) * (width + padding) + offset, posY + 30));
-		// auto action = Sequence::createWithTwoActions(delay, move);
-		// mode_btn->runAction(action);
-	}
-	for (size_t i = 6; i < GameMode::__Internal_Max_Length; i++)
-	{
-		auto mode_btn = ModeMenuButton::create(format("GameMode/{}.png", i + 1));
-		mode_btn->mode = (GameMode)i;
-		mode_btn->setDelegate(this);
-		mode_btn->setPositionX(offset + 20 + (80 + 5) * 4);
-		mode_btn->setPositionY((posY + 47) - (i - 6) * (86 + 8.0f));
+
+		float x = 0.0f;
+		float y = 0.0f;
+		if (i < 3)
+		{
+			x = static_cast<float>(offset);
+			y = (posY + 55 + 7.5f) - static_cast<float>(i) * (55 + 7.5f);
+		}
+		else if (i < 6)
+		{
+			x = static_cast<float>(offset + 10 + (static_cast<int>(i) - 2) * (80 + 5));
+			y = posY;
+		}
+		else
+		{
+			x = static_cast<float>(offset + 20 + (80 + 5) * 4);
+			y = (posY + 47) - static_cast<float>(i - 6) * (86 + 8.0f);
+		}
+
+		float scaleX = 1.0f;
+		float scaleY = 1.0f;
+		float luaX = x * 570.0f / static_cast<float>(winSize.width);
+		float luaY = y * 320.0f / static_cast<float>(winSize.height);
+		if (getModeImageLayoutFromLua(static_cast<int>(i), luaX, luaY, scaleX, scaleY))
+		{
+			x = luaX * static_cast<float>(winSize.width) / 570.0f;
+			y = luaY * static_cast<float>(winSize.height) / 320.0f;
+		}
+
+		mode_btn->setPosition(Vec2(x, y));
+		mode_btn->setScaleX(scaleX);
+		mode_btn->setScaleY(scaleY);
 		menuButtons[i] = mode_btn;
 		addChild(mode_btn);
 	}

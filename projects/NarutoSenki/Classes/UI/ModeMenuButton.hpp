@@ -62,6 +62,8 @@ public:
 			auto maskPath = useMask2 ? "GameMode/chain_mask2.png" : "GameMode/chain_mask.png";
 			lockMask = Sprite::create(maskPath);
 			lockMask->setPosition(getPosition());
+			lockMask->setScaleX(getScaleX());
+			lockMask->setScaleY(getScaleY());
 			_gameModeLayer->addChild(lockMask, 1000);
 		}
 	}
