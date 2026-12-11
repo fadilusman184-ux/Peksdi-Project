@@ -86,16 +86,23 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	if (!layer->currentMap)
 		return;
 
-	// All modes, including 1vs1 and Boss, follow the active player horizontally.
-	// Clamp the camera to the existing map edges so the map is never extended.
 	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
-	float x = MAX(playerPoint.x, winSize.width / 2.0f);
-	x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+	float x;
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	{
+		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
+		x = mapPixelWidth / 2.0f;
+	}
+	else
+	{
+		x = MAX(playerPoint.x, winSize.width / 2.0f);
+		x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+	}
 	const Vec2 targetPosition(winSize.width / 2.0f - x, 0.0f);
 	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 
 	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
-	Vec2 shakeOffset = Vec2::ZERO;
+	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
 	layer->setPosition(smoothPosition + shakeOffset);
