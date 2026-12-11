@@ -7,7 +7,7 @@ extern const GameData kDefaultGameData;
 
 // Read one mode's visual layout from lua/config.lua.
 // Lua coordinates use the project's 570x320 design resolution.
-static bool getModeImageLayoutFromLua(int modeIndex, float &x, float &y, float &scaleX, float &scaleY)
+static bool getModeImageLayoutFromLua(int modeIndex, string &imagePath, float &x, float &y, float &scale)
 {
     auto pStack = get_luastack;
     auto state = pStack->getLuaState();
@@ -26,6 +26,11 @@ static bool getModeImageLayoutFromLua(int modeIndex, float &x, float &y, float &
         return false;
     }
 
+    lua_getfield(state, -1, "image");
+    if (lua_isstring(state, -1))
+        imagePath = lua_tostring(state, -1);
+    lua_pop(state, 1);
+
     const auto readNumber = [state](const char *key, float &value)
     {
         lua_getfield(state, -1, key);
@@ -36,11 +41,35 @@ static bool getModeImageLayoutFromLua(int modeIndex, float &x, float &y, float &
 
     readNumber("x", x);
     readNumber("y", y);
-    readNumber("scaleX", scaleX);
-    readNumber("scaleY", scaleY);
+    readNumber("scale", scale);
 
     lua_pop(state, 2);
     return true;
+}
+
+// Read the Game Mode background path and scale multiplier from lua/config.lua.
+// Scale 1.0 keeps the existing full-screen fit; values above/below 1.0 enlarge/shrink it.
+static void getGameModeBackgroundSettingsFromLua(string &imagePath, float &scale)
+{
+	auto pStack = get_luastack;
+	auto state = pStack->getLuaState();
+
+	lua_getglobal(state, "GAME_MODE_BACKGROUND");
+	if (!lua_istable(state, -1))
+	{
+		lua_pop(state, 1);
+		return;
+	}
+
+	lua_getfield(state, -1, "image");
+	if (lua_isstring(state, -1))
+		imagePath = lua_tostring(state, -1);
+	lua_pop(state, 1);
+
+	lua_getfield(state, -1, "scale");
+	if (lua_isnumber(state, -1))
+		scale = static_cast<float>(lua_tonumber(state, -1));
+	lua_pop(state, 1);
 }
 
 // const GameModeData &GameModeData::from(const char *path)
@@ -51,8 +80,14 @@ static bool getModeImageLayoutFromLua(int modeIndex, float &x, float &y, float &
 
 bool GameModeLayer::init()
 {
-	auto bgSprite = Sprite::create("red_bg.png");
+	string backgroundPath = "mode_bg.png";
+	float backgroundScale = 1.0f;
+	getGameModeBackgroundSettingsFromLua(backgroundPath, backgroundScale);
+
+	auto bgSprite = Sprite::create(backgroundPath.c_str());
 	FULL_SCREEN_SPRITE(bgSprite);
+	// Apply one uniform Lua scale multiplier on top of the normal full-screen fit.
+	bgSprite->setScale(bgSprite->getScale() * backgroundScale);
 	bgSprite->setAnchorPoint(Vec2(0, 0));
 	bgSprite->setPosition(Vec2(0, 0));
 	addChild(bgSprite, -100);
@@ -81,7 +116,13 @@ bool GameModeLayer::init()
 	const float posY = (winSize.height / 2) + 30;
 	for (size_t i = 0; i < GameMode::__Internal_Max_Length; i++)
 	{
-		auto mode_btn = ModeMenuButton::create(format("GameMode/{}.png", i + 1));
+		string modeImagePath = format("GameMode/{}.png", i + 1);
+		float luaX = 0.0f;
+		float luaY = 0.0f;
+		float modeScale = 1.0f;
+		// Read the optional Lua image path before creating the button.
+		getModeImageLayoutFromLua(static_cast<int>(i), modeImagePath, luaX, luaY, modeScale);
+		auto mode_btn = ModeMenuButton::create(modeImagePath);
 		mode_btn->mode = (GameMode)i;
 		mode_btn->setDelegate(this);
 
@@ -103,19 +144,15 @@ bool GameModeLayer::init()
 			y = (posY + 47) - static_cast<float>(i - 6) * (86 + 8.0f);
 		}
 
-		float scaleX = 1.0f;
-		float scaleY = 1.0f;
-		float luaX = x * 570.0f / static_cast<float>(winSize.width);
-		float luaY = y * 320.0f / static_cast<float>(winSize.height);
-		if (getModeImageLayoutFromLua(static_cast<int>(i), luaX, luaY, scaleX, scaleY))
-		{
-			x = luaX * static_cast<float>(winSize.width) / 570.0f;
-			y = luaY * static_cast<float>(winSize.height) / 320.0f;
-		}
+		float luaLayoutX = x * 570.0f / static_cast<float>(winSize.width);
+		float luaLayoutY = y * 320.0f / static_cast<float>(winSize.height);
+		// Read layout values; path was already applied before button creation.
+		getModeImageLayoutFromLua(static_cast<int>(i), modeImagePath, luaLayoutX, luaLayoutY, modeScale);
+		x = luaLayoutX * static_cast<float>(winSize.width) / 570.0f;
+		y = luaLayoutY * static_cast<float>(winSize.height) / 320.0f;
 
 		mode_btn->setPosition(Vec2(x, y));
-		mode_btn->setScaleX(scaleX);
-		mode_btn->setScaleY(scaleY);
+		mode_btn->setScale(modeScale);
 		menuButtons[i] = mode_btn;
 		addChild(mode_btn);
 	}
