@@ -179,6 +179,7 @@ bool GameLayer::init()
 	_isHardCoreGame = gd.isHardCore;
 	_isRandomChar = gd.isRandomChar;
 	is4V4Mode = gd.use4v4SpawnLayout;
+	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
 	return Layer::init();
@@ -316,7 +317,30 @@ void GameLayer::initHeros()
 	}
 	CCArray *objectArray = group->getObjects();
 
-	// 4v4 spawn layout
+	// 5v5 uses five explicit spawn slots per side. The stock maps only
+	// contain three object-layer spawn points per side, so do not index those
+	// six map objects for a ten-character match.
+	if (is5V5Mode)
+	{
+		int konohaSlot = 0;
+		int akatsukiSlot = 0;
+		int charId = 1;
+		for (auto &data : herosDataVector)
+		{
+			const bool isKonoha = data.group == Group::Konoha;
+			const int slot = isKonoha ? konohaSlot++ : akatsukiSlot++;
+			const float inwardOffset = static_cast<float>(slot * 24);
+			const float spawnY = 80.0f + static_cast<float>(slot * 40);
+			const Vec2 spawn = isKonoha
+				? Vec2(432.0f + inwardOffset, spawnY)
+				: Vec2(2608.0f - inwardOffset, spawnY);
+			data.setSpawnPoint(spawn);
+			data.isInit = true;
+			addHero(data, charId++);
+		}
+	}
+
+	// Existing 4v4 spawn layout is retained for Hardcore mode.
 	if (is4V4Mode)
 	{
 		auto &hero1 = herosDataVector.at(0);
@@ -541,7 +565,7 @@ void GameLayer::initTower()
 
 		if (i == 1 || i == 4)
 		{
-			if (is4V4Mode)
+			if (is4V4Mode || is5V5Mode)
 			{
 				tower->setMaxHPValue(80000, false);
 			}

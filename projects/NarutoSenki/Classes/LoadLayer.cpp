@@ -88,6 +88,8 @@ void LoadLayer::preloadIMG()
 		count = 3;
 	else if (count == 8) // 4v4
 		count = 4;
+	else if (count == 10) // 5v5
+		count = 5;
 
 	int i = 0;
 	for (const auto &data : herosDataVector)
