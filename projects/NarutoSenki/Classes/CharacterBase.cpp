@@ -6,6 +6,7 @@
 #include "MyUtils/CCShake.h"
 #include "Systems/CommandSystem.hpp"
 #include "Utils/Debug/UnitDebug.hpp"
+#include <math.h>
 
 CharacterBase::CharacterBase()
 {
@@ -141,7 +142,7 @@ CharacterBase::CharacterBase()
 
 	_isAI = false;
 
-	_afterimageLastPosition = Vec2::ZERO;
+	_afterimageLastPosition = Vec2(0.0f, 0.0f);
 	_afterimageElapsed = 0.0f;
 	_afterimagePositionInitialized = false;
 
@@ -261,7 +262,9 @@ void CharacterBase::update(float dt)
 		}
 		else
 		{
-			const float movementSpeed = (currentPosition - _afterimageLastPosition).length() / dt;
+			const float deltaX = currentPosition.x - _afterimageLastPosition.x;
+			const float deltaY = currentPosition.y - _afterimageLastPosition.y;
+			const float movementSpeed = sqrtf(deltaX * deltaX + deltaY * deltaY) / dt;
 			_afterimageElapsed += dt;
 			const bool cameraShakeActive = afterimageLayer->_isShacking;
 			const float speedThreshold = cameraShakeActive ? 180.0f : 460.0f;
