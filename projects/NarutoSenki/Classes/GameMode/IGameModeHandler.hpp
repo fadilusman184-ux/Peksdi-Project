@@ -12,7 +12,7 @@ enum GameMode : uint32_t
 	OneVsOne,
 	// 3 VS 3
 	Classic,
-	// 4 VS 4
+	// 5 VS 5
 	FourVsFour,
 	// 4 VS 4 (Disabled gears)
 	HardCore_4Vs4,
@@ -50,6 +50,7 @@ struct GameData
 	bool isRandomChar = false;
 
 	bool use4v4SpawnLayout = false;
+	bool use5v5SpawnLayout = false;
 
 	Group playerGroup;
 };
@@ -97,7 +98,7 @@ protected:
 	Group playerGroup;
 
 public:
-	const uint8_t kMaxCharCount = 4;
+	const uint8_t kMaxCharCount = 5;
 	const int kDefaultMap = 1;
 	const Group kDefaultGroup = Group::Konoha;
 
