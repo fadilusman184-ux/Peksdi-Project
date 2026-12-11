@@ -63,6 +63,14 @@ function SelectLayer:init()
     bgSprite:fullScreen()
     self:addChild(bgSprite, -5)
 
+    -- Snow particle effect: above the background, behind select-screen UI.
+    if CCParticleSnow then
+        local snow = CCParticleSnow:create()
+        if snow then
+            self:addChild(snow, -4)
+        end
+    end
+
     if CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID and self.enableCustomSelect then
         bgSprite:setVisible(false)
         if playSelectVideo then

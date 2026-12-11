@@ -6,10 +6,15 @@ ns.StartMenu = StartMenu
 function StartMenu:init()
     log('Initial StartMenu...')
 
-    -- Start one persistent snow effect for all menu layers.
-    SnowSystem.startSnow()
-
     audio.setSoundsVolume(0.5)
+
+    -- Snow particle effect: menu background only (kept behind menu UI).
+    if CCParticleSnow then
+        local snow = CCParticleSnow:create()
+        if snow then
+            self:addChild(snow, 0)
+        end
+    end
 
     tools.addSprites('Menu.plist')
     tools.addSprites('Result.plist')
