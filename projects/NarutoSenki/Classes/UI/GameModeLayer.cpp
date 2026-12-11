@@ -121,7 +121,7 @@ void GameModeLayer::initModeData()
 	{
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "经典模式"};
-		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
+		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
 		modes[GameMode::HardCore_4Vs4] = {"硬核模式 (4 VS 4)", "禁用装备"};
 		modes[GameMode::Boss] = {"Boss模式 (1 VS 1)", "选择守护者"};
 		modes[GameMode::Clone] = {"克隆模式 (3 VS 3)", ""};
@@ -132,7 +132,7 @@ void GameModeLayer::initModeData()
 	{
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "Classic Mode"};
-		modes[GameMode::FourVsFour] = {"4 VS 4", ""};
+		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
 		modes[GameMode::HardCore_4Vs4] = {"HardCore (4 VS 4)", "Disabled gear"};
 		modes[GameMode::Boss] = {"Boss (1 VS 1)", "Choose Han or Roshi"};
 		modes[GameMode::Clone] = {"Clone (3 VS 3)", ""};
