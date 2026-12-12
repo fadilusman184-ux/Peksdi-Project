@@ -105,9 +105,25 @@ void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 
 void MenuButton::playSound()
 {
-    // Use one shared selection sound for all four main-menu buttons.
-    // Do not stop all effects here; that can interrupt unrelated UI audio.
-    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+	SimpleAudioEngine::sharedEngine()->stopAllEffects();
+
+	switch (_type)
+	{
+	case MenuButtonType::Training:
+		SimpleAudioEngine::sharedEngine()->playEffect(TRAINING_SOUND);
+		break;
+	case MenuButtonType::Custom:
+		SimpleAudioEngine::sharedEngine()->playEffect(NETWORK_SOUND);
+		break;
+	case MenuButtonType::Credits:
+		SimpleAudioEngine::sharedEngine()->playEffect(CREDITS_SOUND);
+		break;
+	case MenuButtonType::Exit:
+		SimpleAudioEngine::sharedEngine()->playEffect(EXIT_SOUND);
+		break;
+	default:
+		break;
+	}
 }
 
 MenuButton *MenuButton::create(const char *szImage)
@@ -131,9 +147,6 @@ init StartMenu layer;
 
 StartMenu::StartMenu()
 {
-    // The first tap selects a button; initialize the pointer so the first
-    // tap can never be mistaken for a confirmation tap.
-    _selectedMenuButton = nullptr;
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
 	notice_layer = nullptr;
