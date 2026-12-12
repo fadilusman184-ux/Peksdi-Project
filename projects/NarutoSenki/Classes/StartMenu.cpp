@@ -162,6 +162,45 @@ bool StartMenu::init()
 	addSprites("Result.plist");
 	addSprites("NamePlate.plist");
 
+    // Dedicated Start Menu background (configured in lua/config.lua).
+    // MENU_BACKGROUND.image is relative to the Resources directory.
+    {
+        std::string backgroundImage = "menu_bg.png";
+        float backgroundScale = 1.0f;
+        lua_State *L = LuaEngine::defaultEngine()->getLuaStack()->getLuaState();
+        if (L)
+        {
+            lua_getglobal(L, "MENU_BACKGROUND");
+            if (lua_istable(L, -1))
+            {
+                lua_getfield(L, -1, "image");
+                if (lua_isstring(L, -1))
+                    backgroundImage = lua_tostring(L, -1);
+                lua_pop(L, 1);
+
+                lua_getfield(L, -1, "scale");
+                if (lua_isnumber(L, -1))
+                    backgroundScale = (float)lua_tonumber(L, -1);
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
+
+        Sprite *menuBackground = Sprite::create(backgroundImage.c_str());
+        if (menuBackground)
+        {
+            menuBackground->setAnchorPoint(Vec2(0, 0));
+            menuBackground->setPosition(Vec2::ZERO);
+            FULL_SCREEN_SPRITE(menuBackground);
+            menuBackground->setScale(menuBackground->getScale() * backgroundScale);
+            addChild(menuBackground, -10);
+        }
+        else
+        {
+            CCLOG("StartMenu background not found: %s", backgroundImage.c_str());
+        }
+    }
+
 	// Vec2 origin = Director::sharedDirector()->getVisibleOrigin();
 
 	// Sprite* bgSprite = Sprite::create("red_bg.png");
