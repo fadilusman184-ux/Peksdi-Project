@@ -1,5 +1,6 @@
 #include "LoadLayer.h"
 #include "GameMode/GameModeImpl.h"
+#include <cmath>
 
 // Skill and lane-minion atlases are reused by later matches. Load each plist
 // only once and retain its frames across match transitions.
@@ -386,8 +387,40 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	gameScene->addChild(_bgLayer, kBgOrder);
-	gameScene->addChild(_gameLayer, kGameLayerOrder);
+	// Keep the original 2D assets. In 2.5D mode, apply a real perspective
+	// camera to the WORLD container (background + map + characters) only.
+	// HUD stays as a sibling of the world container, so it remains flat.
+	const bool use25DCamera = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	if (use25DCamera)
+	{
+		Layer *worldLayer = Layer::create();
+		worldLayer->setContentSize(winSize);
+		worldLayer->addChild(_bgLayer, kBgOrder);
+		worldLayer->addChild(_gameLayer, kGameLayerOrder);
+
+		// Cocos2d-x 2.x uses a 3D perspective projection by default. Aim the
+		// camera at the center of the screen and tilt it toward the arena.
+		// Keep the camera's radial distance equal to the normal Z-eye distance
+		// so the center of the scene retains approximately its original scale.
+		const float angle = 30.0f * 0.01745329251994329577f;
+		const float distance = Director::sharedDirector()->getZEye();
+		const float centerX = winSize.width * 0.5f;
+		const float centerY = winSize.height * 0.5f;
+		CCCamera *camera = worldLayer->getCamera();
+		camera->setCenterXYZ(centerX, centerY, 0.0f);
+		camera->setEyeXYZ(centerX,
+			centerY - distance * sinf(angle),
+			distance * cosf(angle));
+		camera->setUpXYZ(0.0f, 1.0f, 0.0f);
+
+		gameScene->addChild(worldLayer, kGameLayerOrder);
+	}
+	else
+	{
+		// No camera node is created in 2D mode: preserve the stock rendering path.
+		gameScene->addChild(_bgLayer, kBgOrder);
+		gameScene->addChild(_gameLayer, kGameLayerOrder);
+	}
 	gameScene->addChild(_hudLayer, kHudLayerOrder);
 
 	Director::sharedDirector()->replaceScene(TransitionFade::create(0.5f, gameScene));

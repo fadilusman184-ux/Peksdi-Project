@@ -204,7 +204,6 @@ private:
 
 	inline Vec2 getCustomSpawnPoint(HeroData &data);
 
-	bool _camera25D = false;
 	bool isHUDInitialized = false;
 	bool is4V4Mode = false;
 	bool is5V5Mode = false;

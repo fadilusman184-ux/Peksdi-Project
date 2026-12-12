@@ -1,6 +1,5 @@
 #include "Defines.h"
 #include <utility>
-#include <cmath>
 #include "CharacterBase.h"
 #include "GameLayer.h"
 #include "BGLayer.h"
@@ -191,36 +190,7 @@ bool GameLayer::init()
 	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
-	if (!Layer::init())
-		return false;
-
-	// Apply the camera mode saved from StartMenu > Network/Options.
-	// The game world is inside GameLayer; HUD and screen-space controls are
-	// separate siblings, so they remain flat and readable.
-	_camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
-	CCCamera *gameCamera = getCamera();
-	if (_camera25D)
-	{
-		// Aim at the CENTER of the game viewport. The previous version aimed
-		// at (0,0), which pushed almost the entire arena outside the view.
-		// Positive Y places the virtual camera above the XY game plane, giving
-		// the arena a mild perspective tilt while keeping all original sprites.
-		const float pitchRadians = CC_DEGREES_TO_RADIANS(18.0f);
-		const float cameraDistance = winSize.height * 3.0f;
-		const float centerX = winSize.width * 0.5f;
-		const float centerY = winSize.height * 0.5f;
-		gameCamera->setCenterXYZ(centerX, centerY, 0.0f);
-		gameCamera->setEyeXYZ(
-			centerX,
-			centerY + cameraDistance * sinf(pitchRadians),
-			 cameraDistance * cosf(pitchRadians));
-		gameCamera->setUpXYZ(0.0f, 1.0f, 0.0f);
-	}
-	else
-	{
-		gameCamera->restore();
-	}
-	return true;
+	return Layer::init();
 }
 
 void GameLayer::onEnter()
