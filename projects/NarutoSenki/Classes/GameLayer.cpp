@@ -1,5 +1,6 @@
 #include "Defines.h"
 #include <utility>
+#include <cmath>
 #include "CharacterBase.h"
 #include "GameLayer.h"
 #include "BGLayer.h"
@@ -190,7 +191,30 @@ bool GameLayer::init()
 	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
-	return Layer::init();
+	if (!Layer::init())
+		return false;
+
+	// Apply the camera mode saved from StartMenu > Network/Options.
+	// The game world is inside GameLayer; HUD and screen-space controls are
+	// separate siblings, so they remain flat and readable.
+	_camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	CCCamera *gameCamera = getCamera();
+	if (_camera25D)
+	{
+		const float pitchRadians = CC_DEGREES_TO_RADIANS(24.0f);
+		const float cameraDistance = winSize.height * 3.0f;
+		gameCamera->setCenterXYZ(0.0f, 0.0f, 0.0f);
+		gameCamera->setEyeXYZ(
+			0.0f,
+			-cameraDistance * sinf(pitchRadians),
+			 cameraDistance * cosf(pitchRadians));
+		gameCamera->setUpXYZ(0.0f, 1.0f, 0.0f);
+	}
+	else
+	{
+		gameCamera->restore();
+	}
+	return true;
 }
 
 void GameLayer::onEnter()
