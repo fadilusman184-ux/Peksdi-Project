@@ -7,14 +7,6 @@ CONFIG_SCREEN_WIDTH     = 570
 CONFIG_SCREEN_HEIGHT    = 320
 CONFIG_SCREEN_AUTOSCALE = 'FIXED_HEIGHT'
 
--- Dedicated background for StartMenu only.
--- image: asset path relative to the game's Resources directory.
--- scale: uniform size multiplier after the normal full-screen fit (1.0 = normal).
-MENU_BACKGROUND = {
-    image = 'menu_bg.png',
-    scale = 1.0,
-}
-
 -- Dedicated background for GameModeLayer only.
 -- image: asset path relative to the game's Resources directory.
 -- scale: uniform size multiplier on top of the normal full-screen fit (1.0 = normal).
@@ -27,7 +19,7 @@ GAME_MODE_BACKGROUND = {
 -- image: asset path relative to the game's Resources directory.
 -- scale: uniform size multiplier on top of the normal full-screen fit (1.0 = normal).
 CREDIT_BACKGROUND = {
-    image = 'credit_bg.png',
+    image = 'blue_bg.png',
     scale = 1.0,
 }
 
@@ -47,17 +39,6 @@ MODE_IMAGE_LAYOUT = {
     { image = 'GameMode/8.png', x = 465, y = 143.0, scale = 1.0}, -- Random Deathmatch
 }
 
-
-
--- Main menu layout (design resolution 570x320, origin bottom-left).
--- Change x/y to move each button; scale resizes the existing sprite uniformly.
--- All four buttons stay visible and are clickable; no scroll animation is used.
-MAIN_MENU_LAYOUT = {
-    training = { x = 105, y = 245, scale = 0.5 },
-    network  = { x = 105, y = 185, scale = 0.5 },
-    credits  = { x = 105, y = 125, scale = 0.5 },
-    exit     = { x = 105, y = 65,  scale = 0.5 },
-}
 
 require 'framework.init'
 
