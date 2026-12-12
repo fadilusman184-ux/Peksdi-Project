@@ -374,17 +374,34 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// X DIKUNCI 0, Y DOANG -20, KARAKTER TETEP 2D BERDIRI
+	// LANTAI YANG DIPIJAK MIRING KE BELAKANG, BUKAN KESAMPING
 	Director::sharedDirector()->setProjection(kCCDirectorProjection3D);
 
+	// 1. DINDING BELAKANG - JANGAN MIRING SAMA SEKALI
 	_bgLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
 	_bgLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
 	_bgLayer->setRotationX(0.0f);
-	_bgLayer->setRotationY(-20.0f);
-	_bgLayer->setScale(1.30f);
+	_bgLayer->setRotationY(0.0f);
+	_bgLayer->setScale(1.0f);
 
-	// Karakter jangan disentuh, biar tetep berdiri kayak kamera 2D
-	_gameLayer->setPosition(Vec2(0, -15));
+	// 2. LANTAI YANG DIPIJAK - MIRING X DOANG, Y DIKUNCI 0 BIAR GAK KESAMPING
+	const float miringLantai = 20.0f;
+	_gameLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
+	_gameLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
+	_gameLayer->setRotationX(miringLantai); // X = miring ke belakang, BUKAN kesamping
+	_gameLayer->setRotationY(0.0f);         // Y = dikunci 0, biar gak kesamping
+	_gameLayer->setScale(1.15f);
+
+	// 3. KARAKTER DILAWAN MIRINGNYA BIAR TETEP BERDIRI 2D
+	for (auto child : _gameLayer->getChildren())
+	{
+		auto hero = dynamic_cast<CharacterBase*>(child);
+		if (hero != nullptr)
+		{
+			hero->setRotationX(-miringLantai);
+			hero->setRotationY(0.0f);
+		}
+	}
 
 	gameScene->addChild(_bgLayer, kBgOrder);
 	gameScene->addChild(_gameLayer, kGameLayerOrder);
