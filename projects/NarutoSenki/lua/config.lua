@@ -45,7 +45,7 @@ MODE_IMAGE_LAYOUT = {
 -- Change x/y to move each button; scale resizes the existing sprite uniformly.
 -- All four buttons stay visible and are clickable; no scroll animation is used.
 MAIN_MENU_LAYOUT = {
-    training = { x = 105, y = 245, scale = 1.0 },
+    training = { x = 105, y = 245, scale = 0.5 },
     network  = { x = 105, y = 185, scale = 0.5 },
     credits  = { x = 105, y = 125, scale = 0.5 },
     exit     = { x = 105, y = 65,  scale = 0.5 },
