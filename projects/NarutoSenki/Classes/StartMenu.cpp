@@ -1,4 +1,5 @@
 #include "StartMenu.h"
+#include "CCLuaEngine.h"
 
 GameMode s_GameMode = GameMode::Classic;
 std::array<std::unique_ptr<IGameModeHandler>, GameMode::__Internal_Max_Length> s_ModeHandlers = {
@@ -88,68 +89,36 @@ bool MenuButton::ccTouchBegan(Touch *touch, Event *event)
 
 void MenuButton::ccTouchMoved(Touch *touch, Event *event)
 {
-	// touch area
-	if (prePosY == 0)
-	{
-		prePosY = touch->getLocation().y;
-	}
-	else
-	{
-		if (getBtnType() != MenuButtonType::HardCore)
-		{
-			if (abs(touch->getLocation().y - prePosY) > 16)
-			{
-				if (touch->getLocation().y < prePosY)
-				{
-					_startMenu->isClockwise = true;
-				}
-				else
-				{
-					_startMenu->isClockwise = false;
-				}
-				_startMenu->isDrag = true;
-			}
-		}
-	}
+    // Main-menu buttons are fixed: dragging no longer rotates or scrolls them.
 }
 
 void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 {
-	if (_isTop && !_startMenu->isDrag)
-	{
-		switch (_type)
-		{
-		case MenuButtonType::Training:
-			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			_startMenu->onTrainingCallBack();
-			break;
-		case MenuButtonType::Credits:
-			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			_startMenu->onCreditsCallBack();
-			break;
-		case MenuButtonType::Exit:
-			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			_startMenu->onExitCallBack();
-			break;
-		case MenuButtonType::Custom:
-			SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-			// TODO
-			break;
-		case MenuButtonType::HardCore:
-			SimpleAudioEngine::sharedEngine()->playEffect(SELECT_SOUND);
-			auto frame = getSpriteFrame("menu05_text.png");
-			_startMenu->menuText->setDisplayFrame(frame);
-			_startMenu->onHardLayerCallBack();
-			break;
-		}
-	}
-	else
-	{
-		SimpleAudioEngine::sharedEngine()->playEffect(SELECT_SOUND);
-		prePosY = 0;
-		_startMenu->scrollMenu(getPositionY());
-		_startMenu->isDrag = false;
-	}
+    // Every visible menu item is directly clickable; there is no selected/top slot.
+    switch (_type)
+    {
+    case MenuButtonType::Training:
+        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+        _startMenu->onTrainingCallBack();
+        break;
+    case MenuButtonType::Credits:
+        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+        _startMenu->onCreditsCallBack();
+        break;
+    case MenuButtonType::Exit:
+        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+        _startMenu->onExitCallBack();
+        break;
+    case MenuButtonType::Custom:
+        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+        // Network keeps its original TODO behavior.
+        break;
+    case MenuButtonType::HardCore:
+        SimpleAudioEngine::sharedEngine()->playEffect(SELECT_SOUND);
+        _startMenu->menuText->setDisplayFrame(getSpriteFrame("menu05_text.png"));
+        _startMenu->onHardLayerCallBack();
+        break;
+    }
 }
 
 void MenuButton::playSound()
@@ -196,8 +165,6 @@ init StartMenu layer;
 
 StartMenu::StartMenu()
 {
-	isClockwise = false;
-	isDrag = false;
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
 	notice_layer = nullptr;
@@ -272,47 +239,61 @@ bool StartMenu::init()
 	startmenu_title->setPosition(Vec2(2, winSize.height - startmenu_title->getContentSize().height - 2));
 	addChild(startmenu_title, 3);
 
-	// produce the menu button
-	auto gamemode_btn = MenuButton::create("menu01.png");
-	gamemode_btn->setDelegate(this);
-	gamemode_btn->setBtnType(MenuButtonType::Custom);
-	gamemode_btn->setScale(0.5f);
-	gamemode_btn->setPositionY(_pos03);
-	_menuArray.push_back(gamemode_btn);
+	// Main-menu layout is read from lua/config.lua (MAIN_MENU_LAYOUT).
+    // Defaults keep the four items in a fixed vertical column if a config entry is absent.
+    struct MainMenuItemLayout { float x; float y; float scale; };
+    auto readMenuLayout = [](const char *name, float defaultX, float defaultY, float defaultScale) {
+        MainMenuItemLayout result = { defaultX, defaultY, defaultScale };
+        lua_State *L = LuaEngine::defaultEngine()->getLuaStack()->getLuaState();
+        if (!L) return result;
+        lua_getglobal(L, "MAIN_MENU_LAYOUT");
+        if (lua_istable(L, -1))
+        {
+            lua_getfield(L, -1, name);
+            if (lua_istable(L, -1))
+            {
+                lua_getfield(L, -1, "x");
+                if (lua_isnumber(L, -1)) result.x = (float)lua_tonumber(L, -1);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "y");
+                if (lua_isnumber(L, -1)) result.y = (float)lua_tonumber(L, -1);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "scale");
+                if (lua_isnumber(L, -1)) result.scale = (float)lua_tonumber(L, -1);
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        return result;
+    };
+    auto createFixedMenuButton = [&](const char *frame, MenuButtonType type, const char *configName,
+                                     float defaultX, float defaultY, float defaultScale) {
+        auto button = MenuButton::create(frame);
+        button->setDelegate(this);
+        button->setBtnType(type);
+        const MainMenuItemLayout layout = readMenuLayout(configName, defaultX, defaultY, defaultScale);
+        button->setScale(layout.scale);
+        button->setPosition(Vec2(layout.x, layout.y));
+        button->_isTop = true;
+        button->_isBottom = false;
+        button->setVisible(true);
+        _menuArray.push_back(button);
+        addChild(button, 2);
+        return button;
+    };
 
-	auto credits_btn = MenuButton::create("menu04.png");
-	credits_btn->setDelegate(this);
-	credits_btn->setBtnType(MenuButtonType::Credits);
-	credits_btn->setScale(0.5f);
-	credits_btn->setVisible(false);
-	credits_btn->_isBottom = true;
-	credits_btn->setPositionY(_pos02);
-	_menuArray.push_back(credits_btn);
-
-	auto training_btn = MenuButton::create("menu02.png");
-	training_btn->setDelegate(this);
-	training_btn->setBtnType(MenuButtonType::Training);
-	training_btn->_isTop = true;
-	training_btn->setPositionY(_pos02);
-	_menuArray.push_back(training_btn);
-
-	auto exit_btn = MenuButton::create("menu03.png");
-	exit_btn->setDelegate(this);
-	exit_btn->setBtnType(MenuButtonType::Exit);
-	exit_btn->setScale(0.5f);
-	exit_btn->setPositionY(_pos01);
-	_menuArray.push_back(exit_btn);
+    // Order and positions: Training, Network, Credit, Exit.
+    createFixedMenuButton("menu02.png", MenuButtonType::Training, "training", 105, 245, 1.0f);
+    createFixedMenuButton("menu01.png", MenuButtonType::Custom, "network", 105, 185, 0.5f);
+    createFixedMenuButton("menu04.png", MenuButtonType::Credits, "credits", 105, 125, 0.5f);
+    createFixedMenuButton("menu03.png", MenuButtonType::Exit, "exit", 105, 65, 0.5f);
 
 	menuText = Sprite::createWithSpriteFrameName("menu02_text.png");
 	menuText->setAnchorPoint(Vec2(0, 0));
 	menuText->setPosition(Vec2(10, 2));
 	addChild(menuText, 5);
 
-	for (auto menu : _menuArray)
-	{
-		menu->setPositionX(105);
-		addChild(menu, 2);
-	}
 	auto versionLabel = CCLabelBMFont::create(VERSION_CODE, Fonts::Default);
 	versionLabel->setScale(0.3f);
 	versionLabel->setPosition(winSize.width - 25, 10);
@@ -532,130 +513,6 @@ void StartMenu::onCreditsCallBack()
 	Director::sharedDirector()->replaceScene(TransitionFade::create(1.25f, creditsScene));
 }
 
-void StartMenu::scrollMenu(int posY)
-{
-	if (posY > _pos02 || (isDrag && isClockwise))
-	{
-		for (auto menu : _menuArray)
-		{
-			if (menu->getPositionY() == _pos01)
-			{
-				auto spn = MoveTo::create(0.5, Vec2(105, _pos02));
-				reorderChild(menu, 1);
-				menu->_isBottom = true;
-				auto fo = FadeOut::create(0.3f);
-				auto seq = Spawn::createWithTwoActions(spn, fo);
-				menu->runAction(seq);
-			}
-			else if (menu->getPositionY() == _pos03)
-			{
-				auto spn = Spawn::createWithTwoActions(
-					MoveTo::create(0.5, Vec2(105, _pos02)),
-					ScaleTo::create(0.5, 1));
-				reorderChild(menu, 3);
-				menu->_isTop = true;
-
-				auto call = CallFunc::create(std::bind(&MenuButton::playSound, menu));
-				auto seq = newSequence(spn, call);
-				menu->runAction(seq);
-			}
-			else if (menu->getPositionY() == _pos02 && menu->_isBottom)
-			{
-				auto spn = MoveTo::create(0.5, Vec2(105, _pos03));
-				reorderChild(menu, 1);
-				menu->setVisible(true);
-				auto fi = FadeIn::create(0.3f);
-				auto seq = Spawn::createWithTwoActions(spn, fi);
-				menu->_isBottom = false;
-				menu->runAction(seq);
-			}
-			else if (menu->getPositionY() == _pos02 && !menu->_isBottom)
-			{
-				auto spn = Spawn::createWithTwoActions(
-					MoveTo::create(0.5, Vec2(105, _pos01)),
-					ScaleTo::create(0.5, 0.5));
-				reorderChild(menu, 1);
-				menu->_isTop = false;
-				menu->runAction(spn);
-			}
-		}
-	}
-	else
-	{
-		for (auto menu : _menuArray)
-		{
-			if (menu->getPositionY() == _pos01)
-			{
-				auto spn = Spawn::createWithTwoActions(
-					MoveTo::create(0.5, Vec2(105, _pos02)),
-					ScaleTo::create(0.5, 1));
-				reorderChild(menu, 3);
-				menu->_isTop = true;
-
-				auto call = CallFunc::create(std::bind(&MenuButton::playSound, menu));
-				auto seq = newSequence(spn, call);
-				menu->runAction(seq);
-			}
-			else if (menu->getPositionY() == _pos03)
-			{
-				auto spn = MoveTo::create(0.5, Vec2(105, _pos02));
-				reorderChild(menu, 1);
-				menu->_isBottom = true;
-				auto fo = FadeOut::create(0.3f);
-				auto seq = Spawn::createWithTwoActions(spn, fo);
-				menu->runAction(seq);
-			}
-			else if (menu->getPositionY() == _pos02 && menu->_isBottom)
-			{
-				auto spn = MoveTo::create(0.5, Vec2(105, _pos01));
-				reorderChild(menu, 2);
-				menu->setVisible(true);
-				auto fi = FadeIn::create(0.3f);
-				auto seq = Spawn::createWithTwoActions(spn, fi);
-				menu->_isBottom = false;
-				menu->runAction(seq);
-			}
-
-			else if (menu->getPositionY() == _pos02 && !menu->_isBottom)
-			{
-				auto spn = Spawn::createWithTwoActions(
-					MoveTo::create(0.5, Vec2(105, _pos03)),
-					ScaleTo::create(0.5, 0.5));
-				reorderChild(menu, 2);
-				menu->_isTop = false;
-				menu->runAction(spn);
-			}
-		}
-	}
-
-	string src;
-	for (auto menu : _menuArray)
-	{
-		if (menu->_isTop)
-		{
-			switch (menu->getBtnType())
-			{
-			case MenuButtonType::Training:
-				src = "menu02_text.png";
-				break;
-			case MenuButtonType::Custom:
-				src = "menu01_text.png";
-				break;
-			case MenuButtonType::Credits:
-				src = "menu04_text.png";
-				break;
-			case MenuButtonType::Exit:
-				src = "menu03_text.png";
-				break;
-			default:
-				break;
-			}
-		}
-	}
-
-	auto frame = getSpriteFrame(src);
-	menuText->setDisplayFrame(frame);
-}
 
 void StartMenu::keyBackClicked()
 {

@@ -67,13 +67,10 @@ public:
 	void onNewsBtn(Ref *sender);
 	void onLoginBtn(Ref *sender);
 
-	void scrollMenu(int posY);
 	Sprite *menuText;
 
 	Layer *hardCoreLayer;
 
-	bool isClockwise;
-	bool isDrag;
 
 	MenuItem *login_btn;
 	void setNotice();
@@ -86,9 +83,6 @@ public:
 
 	void setCheats(int cheats);
 
-	static const int _pos01 = 48;
-	static const int _pos02 = 92;
-	static const int _pos03 = 150;
 
 	CREATE_FUNC(StartMenu);
 
