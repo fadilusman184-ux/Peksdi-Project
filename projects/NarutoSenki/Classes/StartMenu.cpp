@@ -105,8 +105,8 @@ void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 
 void MenuButton::playSound()
 {
-    // Play the same selection/click sound for all four Start Menu items.
-    // Keep the path consistent with the game's Audio/Menu resources.
+    // Use one shared selection sound for all four main-menu buttons.
+    // Do not stop all effects here; that can interrupt unrelated UI audio.
     SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 }
 
@@ -131,6 +131,9 @@ init StartMenu layer;
 
 StartMenu::StartMenu()
 {
+    // The first tap selects a button; initialize the pointer so the first
+    // tap can never be mistaken for a confirmation tap.
+    _selectedMenuButton = nullptr;
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
 	notice_layer = nullptr;
