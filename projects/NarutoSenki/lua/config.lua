@@ -11,7 +11,15 @@ CONFIG_SCREEN_AUTOSCALE = 'FIXED_HEIGHT'
 -- image: asset path relative to the game's Resources directory.
 -- scale: uniform size multiplier on top of the normal full-screen fit (1.0 = normal).
 GAME_MODE_BACKGROUND = {
-    image = 'red_bg.png',
+    image = 'mode_bg.png',
+    scale = 1.0,
+}
+
+-- Dedicated background for CreditsLayer only.
+-- image: asset path relative to the game's Resources directory.
+-- scale: uniform size multiplier on top of the normal full-screen fit (1.0 = normal).
+CREDIT_BACKGROUND = {
+    image = 'credit_bg.png',
     scale = 1.0,
 }
 
@@ -28,7 +36,7 @@ MODE_IMAGE_LAYOUT = {
     { image = 'GameMode/5.png', x = 285, y = 190.0, scale = 1.0 }, -- Boss
     { image = 'GameMode/6.png', x = 370, y = 190.0, scale = 1.0 }, -- Clone
     { image = 'GameMode/7.png', x = 465, y = 237.0, scale = 1.0 }, -- Deathmatch
-    { image = 'GameMode/8.png', x = 465, y = 143.0, scale = 2.0}, -- Random Deathmatch
+    { image = 'GameMode/8.png', x = 465, y = 143.0, scale = 1.0}, -- Random Deathmatch
 }
 
 
