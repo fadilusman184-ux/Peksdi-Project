@@ -264,7 +264,18 @@ void GameLayer::initTileMap()
 	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	if (camera25D)
 	{
-		currentMap->setRotationX(25.0f);
+		// Pivot around the CENTER of the tilemap, not its bottom-left corner.
+		// This prevents the whole arena from sliding diagonally to one side.
+		const Size mapPixelSize(
+			currentMap->getMapSize().width * currentMap->getTileSize().width,
+			currentMap->getMapSize().height * currentMap->getTileSize().height);
+
+		currentMap->setAnchorPoint(Vec2(0.5f, 0.5f));
+		currentMap->setPosition(Vec2(mapPixelSize.width * 0.5f,
+									mapPixelSize.height * 0.5f));
+
+		// Negative X rotation makes the far/top edge recede, creating depth.
+		currentMap->setRotationX(-25.0f);
 		currentMap->setScale(1.12f);
 	}
 	addChild(currentMap, kMapOrder);
