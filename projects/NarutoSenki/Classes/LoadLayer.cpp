@@ -370,41 +370,21 @@ void LoadLayer::onLoadFinish(float dt)
 	_bgLayer->initBg(_gameLayer->mapId);
 
 	_hudLayer->initHeroInterface();
-	// Guardian minimap icons must be added only after initHeroInterface()
-	// has created the minimap layer. Boss mode spawns its Guardian earlier.
 	if (getGameMode() == GameMode::Boss)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// ===== CUMA MIRINGIN PERSPEKTIF DOANG, BUKAN 3D =====
-	// true = miring, false = balik normal 2D
-	const bool miringAktif = true;
+	// X DIKUNCI 0, Y DOANG -20, KARAKTER TETEP 2D BERDIRI
+	Director::sharedDirector()->setProjection(kCCDirectorProjection3D);
 
-	if (miringAktif)
-	{
-		// Wajib 3D projection biar RotationX ke-baca, kalau 2D = hitam
-		Director::sharedDirector()->setProjection(kCCDirectorProjection3D);
+	_bgLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
+	_bgLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
+	_bgLayer->setRotationX(0.0f);
+	_bgLayer->setRotationY(-20.0f);
+	_bgLayer->setScale(1.30f);
 
-		// Ganti angka ini doang buat atur miringnya
-		// 15 = miring dikit, 25 = pas, 35 = miring banget kayak Foto 1
-		const float miring = 25.0f;
-
-		// BG dimiringin
-		_bgLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
-		_bgLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
-		_bgLayer->setRotationX(miring);
-		_bgLayer->setScale(1.25f); // biar gak ada hitam di pinggir
-
-		// Game (karakter + map) dimiringin sama
-		_gameLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
-		_gameLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
-		_gameLayer->setRotationX(miring);
-		_gameLayer->setScale(1.25f);
-	}
-	else
-	{
-		Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
-	}
+	// Karakter jangan disentuh, biar tetep berdiri kayak kamera 2D
+	_gameLayer->setPosition(Vec2(0, -15));
 
 	gameScene->addChild(_bgLayer, kBgOrder);
 	gameScene->addChild(_gameLayer, kGameLayerOrder);
