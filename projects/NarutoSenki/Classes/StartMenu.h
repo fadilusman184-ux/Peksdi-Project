@@ -55,6 +55,12 @@ public:
 
 	void onTrainingCallBack();
 	void onMenuButtonClicked(MenuButton *button);
+	void openOptionsLayer();
+	void showOptionsLayer();
+	void updateCameraPreview();
+	void onCameraSetting(Ref *sender);
+	void onOptionsStart(Ref *sender);
+	void onOptionsReturn(Ref *sender);
 	void onHardCoreOn(Ref *sender);
 	void onHardCoreOff(Ref *sender);
 	void onHardLayerCallBack();
@@ -94,4 +100,8 @@ private:
 
 	vector<MenuButton *> _menuArray;
 	MenuButton *_selectedMenuButton;
+	Layer *optionsLayer;
+	LayerColor *optionsFadeLayer;
+	CCLabelTTF *cameraPreviewLabel;
+	bool cameraPreview25D;
 };

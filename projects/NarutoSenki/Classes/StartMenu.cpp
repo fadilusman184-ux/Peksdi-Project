@@ -1,5 +1,6 @@
 #include "StartMenu.h"
 #include "CCLuaEngine.h"
+#include <functional>
 
 GameMode s_GameMode = GameMode::Classic;
 std::array<std::unique_ptr<IGameModeHandler>, GameMode::__Internal_Max_Length> s_ModeHandlers = {
@@ -147,6 +148,12 @@ init StartMenu layer;
 
 StartMenu::StartMenu()
 {
+	_selectedMenuButton = nullptr;
+	optionsLayer = nullptr;
+	optionsFadeLayer = nullptr;
+	cameraPreviewLabel = nullptr;
+	cameraSettingLabel = nullptr;
+	cameraPreview25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
 	notice_layer = nullptr;
@@ -514,13 +521,112 @@ void StartMenu::onMenuButtonClicked(MenuButton *button)
         onExitCallBack();
         break;
     case MenuButtonType::Custom:
-        // Network has no implemented destination in the original source.
+        openOptionsLayer();
         break;
     case MenuButtonType::HardCore:
         menuText->setDisplayFrame(getSpriteFrame("menu05_text.png"));
         onHardLayerCallBack();
         break;
     }
+}
+
+
+// Network opens the Options page without replacing the main-menu scene.
+void StartMenu::openOptionsLayer()
+{
+    if (optionsLayer || optionsFadeLayer) return;
+    optionsFadeLayer = LayerColor::create(Color4B(0, 0, 0, 0), winSize.width, winSize.height);
+    optionsFadeLayer->setPosition(Vec2::ZERO);
+    addChild(optionsFadeLayer, 900);
+    optionsFadeLayer->runAction(Sequence::create(
+        FadeTo::create(0.22f, 235),
+        CallFunc::create(std::bind(&StartMenu::showOptionsLayer, this)), nullptr));
+}
+
+void StartMenu::showOptionsLayer()
+{
+    if (optionsLayer) return;
+    optionsLayer = Layer::create();
+
+    // Reuse the existing Menu.plist confirmation panel resource.
+    Sprite *panel = Sprite::createWithSpriteFrameName("confirm_bg.png");
+    if (panel)
+    {
+        panel->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.5f));
+        panel->setScaleX(winSize.width / panel->getContentSize().width * 0.94f);
+        panel->setScaleY(winSize.height / panel->getContentSize().height * 0.90f);
+        optionsLayer->addChild(panel, 0);
+    }
+
+    auto title = CCLabelTTF::create("OPTIONS", FONT_NAME, 27);
+    title->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.91f));
+    optionsLayer->addChild(title, 2);
+
+    auto cameraButtonLabel = CCLabelTTF::create("CAMERA SETTING", FONT_NAME, 18);
+    auto cameraButton = MenuItemLabel::create(cameraButtonLabel, this, menu_selector(StartMenu::onCameraSetting));
+    cameraButton->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.78f));
+    auto cameraMenu = Menu::create(cameraButton, nullptr);
+    cameraMenu->setPosition(Vec2::ZERO);
+    optionsLayer->addChild(cameraMenu, 5);
+
+    auto previewTitle = CCLabelTTF::create("PREVIEW SETTING", FONT_NAME, 28);
+    previewTitle->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.55f));
+    optionsLayer->addChild(previewTitle, 3);
+
+    cameraPreviewLabel = CCLabelTTF::create("", FONT_NAME, 24);
+    cameraPreviewLabel->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.15f));
+    optionsLayer->addChild(cameraPreviewLabel, 3);
+
+    auto startLabel = CCLabelTTF::create("START", FONT_NAME, 20);
+    auto startItem = MenuItemLabel::create(startLabel, this, menu_selector(StartMenu::onOptionsStart));
+    auto returnLabel = CCLabelTTF::create("RETURN", FONT_NAME, 20);
+    auto returnItem = MenuItemLabel::create(returnLabel, this, menu_selector(StartMenu::onOptionsReturn));
+    auto bottomMenu = Menu::create(startItem, returnItem, nullptr);
+    bottomMenu->alignItemsHorizontallyWithPadding(55.0f);
+    bottomMenu->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.07f));
+    optionsLayer->addChild(bottomMenu, 5);
+
+    addChild(optionsLayer, 901);
+    updateCameraPreview();
+
+    if (optionsFadeLayer)
+    {
+        auto fade = optionsFadeLayer;
+        fade->runAction(Sequence::create(FadeTo::create(0.18f, 0), CallFunc::create([this, fade]() {
+            if (fade && fade->getParent()) fade->removeFromParent();
+            if (optionsFadeLayer == fade) optionsFadeLayer = nullptr;
+        }), nullptr));
+    }
+}
+
+void StartMenu::updateCameraPreview()
+{
+    if (cameraPreviewLabel) cameraPreviewLabel->setString(cameraPreview25D ? "2.5D" : "2D");
+}
+
+void StartMenu::onCameraSetting(Ref *sender)
+{
+    cameraPreview25D = !cameraPreview25D;
+    updateCameraPreview();
+    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+}
+
+void StartMenu::onOptionsStart(Ref *sender)
+{
+    UserDefault::sharedUserDefault()->setBoolForKey("cameraPreview25D", cameraPreview25D);
+    UserDefault::sharedUserDefault()->flush();
+    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+    if (optionsLayer) { optionsLayer->removeFromParent(); optionsLayer = nullptr; }
+    cameraPreviewLabel = nullptr;
+    if (optionsFadeLayer) { optionsFadeLayer->removeFromParent(); optionsFadeLayer = nullptr; }
+}
+
+void StartMenu::onOptionsReturn(Ref *sender)
+{
+    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/cancel.ogg");
+    if (optionsLayer) { optionsLayer->removeFromParent(); optionsLayer = nullptr; }
+    cameraPreviewLabel = nullptr;
+    if (optionsFadeLayer) { optionsFadeLayer->removeFromParent(); optionsFadeLayer = nullptr; }
 }
 
 void StartMenu::onTrainingCallBack()
