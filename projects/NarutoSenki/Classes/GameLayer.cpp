@@ -201,12 +201,18 @@ bool GameLayer::init()
 	CCCamera *gameCamera = getCamera();
 	if (_camera25D)
 	{
-		const float pitchRadians = CC_DEGREES_TO_RADIANS(24.0f);
+		// Aim at the CENTER of the game viewport. The previous version aimed
+		// at (0,0), which pushed almost the entire arena outside the view.
+		// Positive Y places the virtual camera above the XY game plane, giving
+		// the arena a mild perspective tilt while keeping all original sprites.
+		const float pitchRadians = CC_DEGREES_TO_RADIANS(18.0f);
 		const float cameraDistance = winSize.height * 3.0f;
-		gameCamera->setCenterXYZ(0.0f, 0.0f, 0.0f);
+		const float centerX = winSize.width * 0.5f;
+		const float centerY = winSize.height * 0.5f;
+		gameCamera->setCenterXYZ(centerX, centerY, 0.0f);
 		gameCamera->setEyeXYZ(
-			0.0f,
-			-cameraDistance * sinf(pitchRadians),
+			centerX,
+			centerY + cameraDistance * sinf(pitchRadians),
 			 cameraDistance * cosf(pitchRadians));
 		gameCamera->setUpXYZ(0.0f, 1.0f, 0.0f);
 	}
