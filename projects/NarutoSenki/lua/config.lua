@@ -7,6 +7,14 @@ CONFIG_SCREEN_WIDTH     = 570
 CONFIG_SCREEN_HEIGHT    = 320
 CONFIG_SCREEN_AUTOSCALE = 'FIXED_HEIGHT'
 
+-- Dedicated background for StartMenu only.
+-- image: asset path relative to the game's Resources directory.
+-- scale: uniform size multiplier after the normal full-screen fit (1.0 = normal).
+MENU_BACKGROUND = {
+    image = 'menu_bg.png',
+    scale = 1.0,
+}
+
 -- Dedicated background for GameModeLayer only.
 -- image: asset path relative to the game's Resources directory.
 -- scale: uniform size multiplier on top of the normal full-screen fit (1.0 = normal).
