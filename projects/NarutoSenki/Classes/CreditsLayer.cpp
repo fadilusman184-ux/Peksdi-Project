@@ -2,12 +2,43 @@
 #include "StartMenu.h"
 #include "Constants/UiFlowKeys.hpp"
 
+// Read the Credit background image path and uniform scale from lua/config.lua.
+// Scale 1.0 keeps the existing full-screen fit; values above/below 1.0 enlarge/shrink it.
+static void getCreditBackgroundSettingsFromLua(string &imagePath, float &scale)
+{
+	auto pStack = get_luastack;
+	auto state = pStack->getLuaState();
+
+	lua_getglobal(state, "CREDIT_BACKGROUND");
+	if (!lua_istable(state, -1))
+	{
+		lua_pop(state, 1);
+		return;
+	}
+
+	lua_getfield(state, -1, "image");
+	if (lua_isstring(state, -1))
+		imagePath = lua_tostring(state, -1);
+	lua_pop(state, 1);
+
+	lua_getfield(state, -1, "scale");
+	if (lua_isnumber(state, -1))
+		scale = static_cast<float>(lua_tonumber(state, -1));
+	lua_pop(state, 2);
+}
+
 bool CreditsLayer::init()
 {
 	RETURN_FALSE_IF(!Layer::init());
 
-	auto bgSprite = Sprite::create("blue_bg.png");
+	string backgroundPath = "credit_bg.png";
+	float backgroundScale = 1.0f;
+	getCreditBackgroundSettingsFromLua(backgroundPath, backgroundScale);
+
+	auto bgSprite = Sprite::create(backgroundPath.c_str());
 	FULL_SCREEN_SPRITE(bgSprite);
+	// Apply one uniform Lua scale multiplier on top of the normal full-screen fit.
+	bgSprite->setScale(bgSprite->getScale() * backgroundScale);
 	bgSprite->setAnchorPoint(Vec2(0, 0));
 	bgSprite->setPosition(Vec2(0, 0));
 	addChild(bgSprite, -5);
