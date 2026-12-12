@@ -150,6 +150,8 @@ void LoadLayer::perloadCharIMG(const string &name)
 	auto path = format("Unit/Ninja/{}/{}_Skill.plist", name, name);
 	if (FileUtils::sharedFileUtils()->isFileExist(path.c_str()))
 		addReusableMatchSpritesOnce(path);
+	// else
+	// CCLOG("Not found file %s", path);
 
 	KTools::prepareFileOGG(name);
 
@@ -206,6 +208,8 @@ void LoadLayer::perloadCharIMG(const string &name)
 		addSprites(mk_ninja_plist("AnimalPath"));
 		addSprites(mk_ninja_plist("AsuraPath"));
 		addSprites(mk_ninja_plist("NarakaPath"));
+		// addSprites(mk_ninja_plist("HumanPath"));
+		// addSprites(mk_ninja_plist("PertaPath"));
 		addSprites(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato);
 	}
@@ -226,11 +230,15 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 		return;
 
 	const auto name = c->getName();
+
+	// Keep skill atlases cached for the next match.
+
 	removeSprites(format("Unit/Ninja/{}/{}.plist", name, name));
 
 	if (c->isPlayerOrCom())
 		KTools::prepareFileOGG(name, true);
 
+	// Release every extra atlas that perloadCharIMG() can add.
 	if (name == HeroEnum::Jiraiya)
 	{
 		removeSprites(mk_ninja_plist("SageJiraiya"));
@@ -297,6 +305,8 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 {
+	// Character arrays can contain repeated entries (and may contain a null
+	// slot during teardown). Ignore nulls and unload each character only once.
 	vector<string> unloadVector;
 	unloadVector.reserve(players.size());
 	for (auto player : players)
@@ -320,6 +330,7 @@ void LoadLayer::setLoadingAnimation(const char *player, int index)
 	loadingAvator->setPosition(Vec2(winSize.width - 100 + index * 16, 30));
 	loadingAvator->setAnchorPoint(Vec2(0, 0));
 
+	// FIXME: Use the other way get animation frame count
 	ssize_t frameCount = is_same(player, HeroEnum::Konan) ? 1 : 7;
 	Vector<SpriteFrame *> animeFrames(frameCount);
 	for (int i = 1; i < frameCount; i++)
@@ -370,39 +381,18 @@ void LoadLayer::onLoadFinish(float dt)
 	_bgLayer->initBg(_gameLayer->mapId);
 
 	_hudLayer->initHeroInterface();
+	// Guardian minimap icons must be added only after initHeroInterface()
+	// has created the minimap layer. Boss mode spawns its Guardian earlier.
 	if (getGameMode() == GameMode::Boss)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// LANTAI YANG DIPIJAK MIRING KE BELAKANG, BUKAN KESAMPING
-	Director::sharedDirector()->setProjection(kCCDirectorProjection3D);
+	// Restore the original 2D rendering path.
+	// Explicitly reset projection so no previous 3D camera state remains.
+	Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
 
-	// 1. DINDING BELAKANG - JANGAN MIRING SAMA SEKALI
-	_bgLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
-	_bgLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
-	_bgLayer->setRotationX(0.0f);
-	_bgLayer->setRotationY(0.0f);
-	_bgLayer->setScale(1.0f);
-
-	// 2. LANTAI YANG DIPIJAK - MIRING X DOANG, Y DIKUNCI 0 BIAR GAK KESAMPING
-	const float miringLantai = 20.0f;
-	_gameLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
-	_gameLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
-	_gameLayer->setRotationX(miringLantai); // X = miring ke belakang, BUKAN kesamping
-	_gameLayer->setRotationY(0.0f);         // Y = dikunci 0, biar gak kesamping
-	_gameLayer->setScale(1.15f);
-
-	// 3. KARAKTER DILAWAN MIRINGNYA BIAR TETEP BERDIRI 2D
-	for (auto child : _gameLayer->getChildren())
-	{
-		auto hero = dynamic_cast<CharacterBase*>(child);
-		if (hero != nullptr)
-		{
-			hero->setRotationX(-miringLantai);
-			hero->setRotationY(0.0f);
-		}
-	}
-
+	// Keep background and gameplay as direct scene children, as in the
+	// original rendering setup. Do not wrap them in a separate camera layer.
 	gameScene->addChild(_bgLayer, kBgOrder);
 	gameScene->addChild(_gameLayer, kGameLayerOrder);
 	gameScene->addChild(_hudLayer, kHudLayerOrder);
