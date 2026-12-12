@@ -150,8 +150,6 @@ void LoadLayer::perloadCharIMG(const string &name)
 	auto path = format("Unit/Ninja/{}/{}_Skill.plist", name, name);
 	if (FileUtils::sharedFileUtils()->isFileExist(path.c_str()))
 		addReusableMatchSpritesOnce(path);
-	// else
-	// CCLOG("Not found file %s", path);
 
 	KTools::prepareFileOGG(name);
 
@@ -208,8 +206,6 @@ void LoadLayer::perloadCharIMG(const string &name)
 		addSprites(mk_ninja_plist("AnimalPath"));
 		addSprites(mk_ninja_plist("AsuraPath"));
 		addSprites(mk_ninja_plist("NarakaPath"));
-		// addSprites(mk_ninja_plist("HumanPath"));
-		// addSprites(mk_ninja_plist("PertaPath"));
 		addSprites(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato);
 	}
@@ -230,15 +226,11 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 		return;
 
 	const auto name = c->getName();
-
-	// Keep skill atlases cached for the next match.
-
 	removeSprites(format("Unit/Ninja/{}/{}.plist", name, name));
 
 	if (c->isPlayerOrCom())
 		KTools::prepareFileOGG(name, true);
 
-	// Release every extra atlas that perloadCharIMG() can add.
 	if (name == HeroEnum::Jiraiya)
 	{
 		removeSprites(mk_ninja_plist("SageJiraiya"));
@@ -305,8 +297,6 @@ void LoadLayer::unloadCharIMG(CharacterBase *c)
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
 {
-	// Character arrays can contain repeated entries (and may contain a null
-	// slot during teardown). Ignore nulls and unload each character only once.
 	vector<string> unloadVector;
 	unloadVector.reserve(players.size());
 	for (auto player : players)
@@ -330,7 +320,6 @@ void LoadLayer::setLoadingAnimation(const char *player, int index)
 	loadingAvator->setPosition(Vec2(winSize.width - 100 + index * 16, 30));
 	loadingAvator->setAnchorPoint(Vec2(0, 0));
 
-	// FIXME: Use the other way get animation frame count
 	ssize_t frameCount = is_same(player, HeroEnum::Konan) ? 1 : 7;
 	Vector<SpriteFrame *> animeFrames(frameCount);
 	for (int i = 1; i < frameCount; i++)
@@ -387,40 +376,38 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// Keep the original 2D assets. In 2.5D mode, apply a real perspective
-	// camera to the WORLD container (background + map + characters) only.
-	// HUD stays as a sibling of the world container, so it remains flat.
-	const bool use25DCamera = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
-	if (use25DCamera)
+	// ===== CUMA MIRINGIN PERSPEKTIF DOANG, BUKAN 3D =====
+	// true = miring, false = balik normal 2D
+	const bool miringAktif = true;
+
+	if (miringAktif)
 	{
-		Layer *worldLayer = Layer::create();
-		worldLayer->setContentSize(winSize);
-		worldLayer->addChild(_bgLayer, kBgOrder);
-		worldLayer->addChild(_gameLayer, kGameLayerOrder);
+		// Wajib 3D projection biar RotationX ke-baca, kalau 2D = hitam
+		Director::sharedDirector()->setProjection(kCCDirectorProjection3D);
 
-		// Keep the world centered while tilting the camera DOWN toward the arena.
-		// The previous negative Y offset placed the camera below the target,
-		// pushing most of the projected battlefield toward the bottom of the screen.
-		// A moderate 20-degree downward tilt keeps the battlefield large and visible.
-		const float angle = 20.0f * 0.01745329251994329577f;
-		const float distance = Director::sharedDirector()->getZEye();
-		const float centerX = winSize.width * 0.5f;
-		const float centerY = winSize.height * 0.5f;
-		CCCamera *camera = worldLayer->getCamera();
-		camera->setCenterXYZ(centerX, centerY, 0.0f);
-		camera->setEyeXYZ(centerX,
-			centerY + distance * sinf(angle),
-			distance * cosf(angle));
-		camera->setUpXYZ(0.0f, 1.0f, 0.0f);
+		// Ganti angka ini doang buat atur miringnya
+		// 15 = miring dikit, 25 = pas, 35 = miring banget kayak Foto 1
+		const float miring = 25.0f;
 
-		gameScene->addChild(worldLayer, kGameLayerOrder);
+		// BG dimiringin
+		_bgLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
+		_bgLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
+		_bgLayer->setRotationX(miring);
+		_bgLayer->setScale(1.25f); // biar gak ada hitam di pinggir
+
+		// Game (karakter + map) dimiringin sama
+		_gameLayer->setAnchorPoint(Vec2(0.5f, 0.5f));
+		_gameLayer->setPosition(Vec2(winSize.width / 2, winSize.height / 2));
+		_gameLayer->setRotationX(miring);
+		_gameLayer->setScale(1.25f);
 	}
 	else
 	{
-		// No camera node is created in 2D mode: preserve the stock rendering path.
-		gameScene->addChild(_bgLayer, kBgOrder);
-		gameScene->addChild(_gameLayer, kGameLayerOrder);
+		Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
 	}
+
+	gameScene->addChild(_bgLayer, kBgOrder);
+	gameScene->addChild(_gameLayer, kGameLayerOrder);
 	gameScene->addChild(_hudLayer, kHudLayerOrder);
 
 	Director::sharedDirector()->replaceScene(TransitionFade::create(0.5f, gameScene));
