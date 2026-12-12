@@ -152,7 +152,6 @@ StartMenu::StartMenu()
 	optionsLayer = nullptr;
 	optionsFadeLayer = nullptr;
 	cameraPreviewLabel = nullptr;
-	cameraSettingLabel = nullptr;
 	cameraPreview25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
@@ -535,11 +534,11 @@ void StartMenu::onMenuButtonClicked(MenuButton *button)
 void StartMenu::openOptionsLayer()
 {
     if (optionsLayer || optionsFadeLayer) return;
-    optionsFadeLayer = LayerColor::create(Color4B(0, 0, 0, 0), winSize.width, winSize.height);
-    optionsFadeLayer->setPosition(Vec2::ZERO);
+    optionsFadeLayer = LayerColor::create(ccc4(0, 0, 0, 0), winSize.width, winSize.height);
+    optionsFadeLayer->setPosition(ccp(0, 0));
     addChild(optionsFadeLayer, 900);
     optionsFadeLayer->runAction(Sequence::create(
-        FadeTo::create(0.22f, 235),
+        CCFadeTo::create(0.22f, 235),
         CallFunc::create(std::bind(&StartMenu::showOptionsLayer, this)), nullptr));
 }
 
@@ -563,10 +562,10 @@ void StartMenu::showOptionsLayer()
     optionsLayer->addChild(title, 2);
 
     auto cameraButtonLabel = CCLabelTTF::create("CAMERA SETTING", FONT_NAME, 18);
-    auto cameraButton = MenuItemLabel::create(cameraButtonLabel, this, menu_selector(StartMenu::onCameraSetting));
+    auto cameraButton = CCMenuItemLabel::create(cameraButtonLabel, this, menu_selector(StartMenu::onCameraSetting));
     cameraButton->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.78f));
     auto cameraMenu = Menu::create(cameraButton, nullptr);
-    cameraMenu->setPosition(Vec2::ZERO);
+    cameraMenu->setPosition(ccp(0, 0));
     optionsLayer->addChild(cameraMenu, 5);
 
     auto previewTitle = CCLabelTTF::create("PREVIEW SETTING", FONT_NAME, 28);
@@ -578,9 +577,9 @@ void StartMenu::showOptionsLayer()
     optionsLayer->addChild(cameraPreviewLabel, 3);
 
     auto startLabel = CCLabelTTF::create("START", FONT_NAME, 20);
-    auto startItem = MenuItemLabel::create(startLabel, this, menu_selector(StartMenu::onOptionsStart));
+    auto startItem = CCMenuItemLabel::create(startLabel, this, menu_selector(StartMenu::onOptionsStart));
     auto returnLabel = CCLabelTTF::create("RETURN", FONT_NAME, 20);
-    auto returnItem = MenuItemLabel::create(returnLabel, this, menu_selector(StartMenu::onOptionsReturn));
+    auto returnItem = CCMenuItemLabel::create(returnLabel, this, menu_selector(StartMenu::onOptionsReturn));
     auto bottomMenu = Menu::create(startItem, returnItem, nullptr);
     bottomMenu->alignItemsHorizontallyWithPadding(55.0f);
     bottomMenu->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.07f));
@@ -592,7 +591,7 @@ void StartMenu::showOptionsLayer()
     if (optionsFadeLayer)
     {
         auto fade = optionsFadeLayer;
-        fade->runAction(Sequence::create(FadeTo::create(0.18f, 0), CallFunc::create([this, fade]() {
+        fade->runAction(Sequence::create(CCFadeTo::create(0.18f, 0), CallFunc::create([this, fade]() {
             if (fade && fade->getParent()) fade->removeFromParent();
             if (optionsFadeLayer == fade) optionsFadeLayer = nullptr;
         }), nullptr));
