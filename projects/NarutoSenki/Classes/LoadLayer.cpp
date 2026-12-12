@@ -398,18 +398,18 @@ void LoadLayer::onLoadFinish(float dt)
 		worldLayer->addChild(_bgLayer, kBgOrder);
 		worldLayer->addChild(_gameLayer, kGameLayerOrder);
 
-		// Cocos2d-x 2.x uses a 3D perspective projection by default. Aim the
-		// camera at the center of the screen and tilt it toward the arena.
-		// Keep the camera's radial distance equal to the normal Z-eye distance
-		// so the center of the scene retains approximately its original scale.
-		const float angle = 30.0f * 0.01745329251994329577f;
+		// Keep the world centered while tilting the camera DOWN toward the arena.
+		// The previous negative Y offset placed the camera below the target,
+		// pushing most of the projected battlefield toward the bottom of the screen.
+		// A moderate 20-degree downward tilt keeps the battlefield large and visible.
+		const float angle = 20.0f * 0.01745329251994329577f;
 		const float distance = Director::sharedDirector()->getZEye();
 		const float centerX = winSize.width * 0.5f;
 		const float centerY = winSize.height * 0.5f;
 		CCCamera *camera = worldLayer->getCamera();
 		camera->setCenterXYZ(centerX, centerY, 0.0f);
 		camera->setEyeXYZ(centerX,
-			centerY - distance * sinf(angle),
+			centerY + distance * sinf(angle),
 			distance * cosf(angle));
 		camera->setUpXYZ(0.0f, 1.0f, 0.0f);
 
