@@ -94,31 +94,13 @@ void MenuButton::ccTouchMoved(Touch *touch, Event *event)
 
 void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 {
-    // Every visible menu item is directly clickable; there is no selected/top slot.
-    switch (_type)
-    {
-    case MenuButtonType::Training:
-        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-        _startMenu->onTrainingCallBack();
-        break;
-    case MenuButtonType::Credits:
-        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-        _startMenu->onCreditsCallBack();
-        break;
-    case MenuButtonType::Exit:
-        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-        _startMenu->onExitCallBack();
-        break;
-    case MenuButtonType::Custom:
-        SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
-        // Network keeps its original TODO behavior.
-        break;
-    case MenuButtonType::HardCore:
-        SimpleAudioEngine::sharedEngine()->playEffect(SELECT_SOUND);
-        _startMenu->menuText->setDisplayFrame(getSpriteFrame("menu05_text.png"));
-        _startMenu->onHardLayerCallBack();
-        break;
-    }
+    // Ignore a touch that began on this button but ended outside it.
+    if (!containsTouchLocation(touch))
+        return;
+
+    // First tap selects the item; tapping the selected item again confirms it.
+    if (_startMenu)
+        _startMenu->onMenuButtonClicked(this);
 }
 
 void MenuButton::playSound()
@@ -273,6 +255,7 @@ bool StartMenu::init()
         button->setDelegate(this);
         button->setBtnType(type);
         const MainMenuItemLayout layout = readMenuLayout(configName, defaultX, defaultY, defaultScale);
+        button->_baseScale = layout.scale;
         button->setScale(layout.scale);
         button->setPosition(Vec2(layout.x, layout.y));
         button->_isTop = true;
@@ -284,7 +267,7 @@ bool StartMenu::init()
     };
 
     // Order and positions: Training, Network, Credit, Exit.
-    createFixedMenuButton("menu02.png", MenuButtonType::Training, "training", 105, 245, 1.0f);
+    createFixedMenuButton("menu02.png", MenuButtonType::Training, "training", 105, 245, 0.5f);
     createFixedMenuButton("menu01.png", MenuButtonType::Custom, "network", 105, 185, 0.5f);
     createFixedMenuButton("menu04.png", MenuButtonType::Credits, "credits", 105, 125, 0.5f);
     createFixedMenuButton("menu03.png", MenuButtonType::Exit, "exit", 105, 65, 0.5f);
@@ -492,6 +475,52 @@ void StartMenu::onHardLayerCallBack()
 			addChild(hardCoreLayer, 700);
 		}
 	}
+}
+
+void StartMenu::onMenuButtonClicked(MenuButton *button)
+{
+    if (!button)
+        return;
+
+    // Every one of the four menu items gets the same short enlarge-then-return effect.
+    button->stopActionByTag(7101);
+    const float normalScale = button->_baseScale;
+    auto pulse = Sequence::create(
+        ScaleTo::create(0.09f, normalScale * 1.16f),
+        ScaleTo::create(0.13f, normalScale),
+        nullptr);
+    pulse->setTag(7101);
+    button->runAction(pulse);
+
+    // First click only changes the current selection.
+    if (_selectedMenuButton != button)
+    {
+        _selectedMenuButton = button;
+        button->playSound();
+        return;
+    }
+
+    // Second click on the already selected item confirms the choice.
+    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
+    switch (button->getBtnType())
+    {
+    case MenuButtonType::Training:
+        onTrainingCallBack();
+        break;
+    case MenuButtonType::Credits:
+        onCreditsCallBack();
+        break;
+    case MenuButtonType::Exit:
+        onExitCallBack();
+        break;
+    case MenuButtonType::Custom:
+        // Network has no implemented destination in the original source.
+        break;
+    case MenuButtonType::HardCore:
+        menuText->setDisplayFrame(getSpriteFrame("menu05_text.png"));
+        onHardLayerCallBack();
+        break;
+    }
 }
 
 void StartMenu::onTrainingCallBack()
