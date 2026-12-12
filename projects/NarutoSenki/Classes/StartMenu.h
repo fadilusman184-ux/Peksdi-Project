@@ -24,6 +24,7 @@ public:
 	bool _isTop;
 	bool _isBottom;
 	float prePosY;
+	float _baseScale;
 	MenuButtonType _type;
 	PROP(StartMenu *, _startMenu, Delegate);
 
@@ -53,6 +54,7 @@ public:
 	bool init();
 
 	void onTrainingCallBack();
+	void onMenuButtonClicked(MenuButton *button);
 	void onHardCoreOn(Ref *sender);
 	void onHardCoreOff(Ref *sender);
 	void onHardLayerCallBack();
@@ -91,4 +93,5 @@ private:
 	void onExit();
 
 	vector<MenuButton *> _menuArray;
+	MenuButton *_selectedMenuButton;
 };
