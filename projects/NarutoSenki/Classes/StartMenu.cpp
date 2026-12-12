@@ -105,25 +105,9 @@ void MenuButton::ccTouchEnded(Touch *touch, Event *event)
 
 void MenuButton::playSound()
 {
-	SimpleAudioEngine::sharedEngine()->stopAllEffects();
-
-	switch (_type)
-	{
-	case MenuButtonType::Training:
-		SimpleAudioEngine::sharedEngine()->playEffect(TRAINING_SOUND);
-		break;
-	case MenuButtonType::Custom:
-		SimpleAudioEngine::sharedEngine()->playEffect(NETWORK_SOUND);
-		break;
-	case MenuButtonType::Credits:
-		SimpleAudioEngine::sharedEngine()->playEffect(CREDITS_SOUND);
-		break;
-	case MenuButtonType::Exit:
-		SimpleAudioEngine::sharedEngine()->playEffect(EXIT_SOUND);
-		break;
-	default:
-		break;
-	}
+    // Play the same selection/click sound for all four Start Menu items.
+    // Keep the path consistent with the game's Audio/Menu resources.
+    SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 }
 
 MenuButton *MenuButton::create(const char *szImage)
@@ -190,7 +174,7 @@ bool StartMenu::init()
         if (menuBackground)
         {
             menuBackground->setAnchorPoint(Vec2(0, 0));
-            menuBackground->setPosition(Vec2::ZERO);
+            menuBackground->setPosition(Vec2(0, 0));
             FULL_SCREEN_SPRITE(menuBackground);
             menuBackground->setScale(menuBackground->getScale() * backgroundScale);
             addChild(menuBackground, -10);
