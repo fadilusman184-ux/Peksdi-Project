@@ -259,6 +259,14 @@ void GameLayer::initTileMap()
 			? requestedMapId
 			: (random(mapCount) + 1);
 	currentMap = TMXTiledMap::create(GetMapPath(mapId));
+	// 2.5D is a floor-only visual effect. Keep every gameplay sprite
+	// (players, allies, enemies, minions and turrets) outside this transform.
+	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	if (camera25D)
+	{
+		currentMap->setRotationX(25.0f);
+		currentMap->setScale(1.12f);
+	}
 	addChild(currentMap, kMapOrder);
 }
 

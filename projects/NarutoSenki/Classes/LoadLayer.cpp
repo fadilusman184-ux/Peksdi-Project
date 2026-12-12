@@ -387,9 +387,11 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// Restore the original 2D rendering path.
-	// Explicitly reset projection so no previous 3D camera state remains.
-	Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
+	// Select the renderer from the saved Option setting. In 2.5D only
+	// GameLayer's tile map is transformed; characters, turrets and HUD stay flat.
+	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	Director::sharedDirector()->setProjection(
+		camera25D ? kCCDirectorProjection3D : kCCDirectorProjection2D);
 
 	// Keep background and gameplay as direct scene children, as in the
 	// original rendering setup. Do not wrap them in a separate camera layer.
