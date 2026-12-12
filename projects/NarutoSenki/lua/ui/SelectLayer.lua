@@ -63,10 +63,19 @@ function SelectLayer:init()
     bgSprite:fullScreen()
     self:addChild(bgSprite, -5)
 
-    -- Snow particle effect: above the background, behind select-screen UI.
+    -- Create snow once on Character Select. Keep the same particle node
+    -- alive when Map Select opens so its animation does not restart.
     if CCParticleSnow then
         local snow = CCParticleSnow:create()
         if snow then
+            -- Start particles near the top immediately; do not change fall speed.
+            if snow.setPosition then
+                snow:setPosition(width * 0.5, height)
+            end
+            if snow.setPosVar then
+                snow:setPosVar(CCPoint(width * 0.5, height * 0.42))
+            end
+            self._snowNode = snow
             self:addChild(snow, -4)
         end
     end
@@ -615,6 +624,18 @@ function SelectLayer:openBossSelect()
     bg:fullScreen()
     layer:addChild(bg, -2)
 
+    -- Move the existing particle node above the Map Select background.
+    -- retain/release keeps the exact same CCParticleSnow instance alive;
+    -- no new emitter is created, so particle motion continues uninterrupted.
+    local snow = self._snowNode
+    if snow and snow.retain and snow.release then
+        snow:retain()
+        snow:removeFromParentAndCleanup(false)
+        layer:addChild(snow, 0)
+        snow:release()
+        self._snowOnMapLayer = true
+    end
+
     local barTop = display.newSprite('menu_bar3.png')
     barTop:setAnchorPoint(0, 0)
     barTop:setPosition(0, height - barTop:getContentSize().height)
@@ -672,6 +693,16 @@ function SelectLayer:openBossSelect()
     local back = ui.newImageMenuItem({
         image = 'UI/return_btn.png',
         listener = function()
+            -- Restore the same emitter to Character Select before destroying
+            -- this overlay, so the particle system remains alive.
+            local snow = self._snowNode
+            if self._snowOnMapLayer and snow and snow.retain and snow.release then
+                snow:retain()
+                snow:removeFromParentAndCleanup(false)
+                self:addChild(snow, -4)
+                snow:release()
+                self._snowOnMapLayer = false
+            end
             layer:removeFromParentAndCleanup(true)
             self._bossSelectLayer = nil
         end
@@ -713,6 +744,17 @@ function SelectLayer:openMapSelect()
     bg:setAnchorPoint(0, 0)
     bg:fullScreen()
     layer:addChild(bg, -2)
+
+    -- Reparent the SAME snow emitter from Character Select to Map Select.
+    -- Do not create a new CCParticleSnow: existing particles keep moving.
+    local snow = self._snowNode
+    if snow and snow.retain and snow.release then
+        snow:retain()
+        snow:removeFromParentAndCleanup(false)
+        layer:addChild(snow, 0)
+        snow:release()
+        self._snowOnMapLayer = true
+    end
 
     local barTop = display.newSprite('menu_bar3.png')
     barTop:setAnchorPoint(0, 0)
@@ -774,6 +816,16 @@ function SelectLayer:openMapSelect()
     local back = ui.newImageMenuItem({
         image = 'UI/return_btn.png',
         listener = function()
+            -- Return the same snow node to Character Select before closing
+            -- this overlay. Its particle animation is not recreated.
+            local snow = self._snowNode
+            if self._snowOnMapLayer and snow and snow.retain and snow.release then
+                snow:retain()
+                snow:removeFromParentAndCleanup(false)
+                self:addChild(snow, -4)
+                snow:release()
+                self._snowOnMapLayer = false
+            end
             layer:removeFromParentAndCleanup(true)
             self._mapSelectLayer = nil
             if self.isBossMode then

@@ -12,6 +12,15 @@ function StartMenu:init()
     if CCParticleSnow then
         local snow = CCParticleSnow:create()
         if snow then
+            -- Spawn snow across the upper part of the screen immediately.
+            -- Keep the particle gravity/fall speed at the engine default.
+            local w, h = display.width, display.height
+            if snow.setPosition then
+                snow:setPosition(w * 0.5, h)
+            end
+            if snow.setPosVar then
+                snow:setPosVar(CCPoint(w * 0.5, h * 0.42))
+            end
             self:addChild(snow, 0)
         end
     end
