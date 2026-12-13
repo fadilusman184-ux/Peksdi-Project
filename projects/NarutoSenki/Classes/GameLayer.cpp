@@ -259,24 +259,30 @@ void GameLayer::initTileMap()
 			? requestedMapId
 			: (random(mapCount) + 1);
 	currentMap = TMXTiledMap::create(GetMapPath(mapId));
-	// 2.5D is a floor-only visual effect. Keep every gameplay sprite
-	// (players, allies, enemies, minions and turrets) outside this transform.
+	// 2.5D uses a real four-corner mesh warp on the rendered map view.
+	// Unlike Node::setRotationX(), this creates a trapezoid (far edge narrower)
+	// instead of a parallelogram. Units are separate GameLayer children, so
+	// characters, minions and turrets remain upright and keep their gameplay
+	// coordinates/collision unchanged.
 	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	if (camera25D)
 	{
-		// Pivot around the CENTER of the tilemap, not its bottom-left corner.
-		// This prevents the whole arena from sliding diagonally to one side.
-		const Size mapPixelSize(
-			currentMap->getMapSize().width * currentMap->getTileSize().width,
-			currentMap->getMapSize().height * currentMap->getTileSize().height);
-
-		currentMap->setAnchorPoint(Vec2(0.5f, 0.5f));
-		currentMap->setPosition(Vec2(mapPixelSize.width * 0.5f,
-									mapPixelSize.height * 0.5f));
-
-		// Negative X rotation makes the far/top edge recede, creating depth.
-		currentMap->setRotationX(-25.0f);
-		currentMap->setScale(1.12f);
+		const Size viewSize = Director::sharedDirector()->getWinSize();
+		CCGrid3D *perspectiveGrid = CCGrid3D::create(CCSizeMake(1, 1));
+		if (perspectiveGrid)
+		{
+			const float topInset = viewSize.width * 0.18f;
+			ccVertex3F bottomLeft = {0.0f, 0.0f, 0.0f};
+			ccVertex3F bottomRight = {viewSize.width, 0.0f, 0.0f};
+			ccVertex3F topRight = {viewSize.width - topInset, viewSize.height, 0.0f};
+			ccVertex3F topLeft = {topInset, viewSize.height, 0.0f};
+			perspectiveGrid->setVertex(ccp(0, 0), bottomLeft);
+			perspectiveGrid->setVertex(ccp(1, 0), bottomRight);
+			perspectiveGrid->setVertex(ccp(1, 1), topRight);
+			perspectiveGrid->setVertex(ccp(0, 1), topLeft);
+			perspectiveGrid->setActive(true);
+			currentMap->setGrid(perspectiveGrid);
+		}
 	}
 	addChild(currentMap, kMapOrder);
 }

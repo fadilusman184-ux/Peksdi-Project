@@ -387,11 +387,10 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// Select the renderer from the saved Option setting. In 2.5D only
-	// GameLayer's tile map is transformed; characters, turrets and HUD stay flat.
-	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
-	Director::sharedDirector()->setProjection(
-		camera25D ? kCCDirectorProjection3D : kCCDirectorProjection2D);
+	// The 2.5D arena is deformed as a textured 2D mesh (trapezoid), not by
+	// switching the whole Director to 3D projection. This keeps sprites and HUD
+	// upright and prevents global projection changes from affecting other modes.
+	Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
 
 	// Keep background and gameplay as direct scene children, as in the
 	// original rendering setup. Do not wrap them in a separate camera layer.
