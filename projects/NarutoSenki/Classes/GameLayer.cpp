@@ -75,17 +75,22 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	if (!layer || !layer->currentMap)
 		return;
 
-	CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->controlChar;
+	// Follow the actual human-controlled player. During an Ougi sequence,
+	// temporarily follow the Ougi character instead.
+	CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->currentPlayer;
 	if (!followTarget)
-		followTarget = layer->currentPlayer;
+		followTarget = layer->controlChar;
 	if (!followTarget)
 		return;
 
 	const Vec2 playerPoint = followTarget->getPosition();
-	const float mapPixelWidth = layer->currentMap->getContentSize().width;
+	const Size mapPixelSize = layer->currentMap->getContentSize();
+	const float mapPixelWidth = mapPixelSize.width;
+	const float mapPixelHeight = mapPixelSize.height;
 	const float scaleX = MAX(0.001f, layer->getScaleX());
 	const float scaleY = MAX(0.001f, layer->getScaleY());
 	const float viewWidth = winSize.width / scaleX;
+	const float viewHeight = winSize.height / scaleY;
 	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
 
 	// Recover the camera's unscaled world offset before smoothing. This keeps
@@ -95,24 +100,35 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 		(layerPosition.x - screenCenter.x * (1.0f - scaleX)) / scaleX,
 		(layerPosition.y - screenCenter.y * (1.0f - scaleY)) / scaleY);
 
-	// Follow the selected player in every mode. Clamp against the virtual
-	// viewport width so the camera never exposes space beyond the map edges.
+	// Keep the player centered on both axes in 2x/3x. Clamp each camera
+	// axis to the map bounds so no empty area outside the map is exposed.
+	// 1x retains the original vertical camera position.
 	float targetX;
 	const bool duelMode = getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss;
-	if (duelMode && scaleX <= 1.0001f)
+	if (duelMode && UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1) == 1)
 	{
 		// Preserve the original centered arena camera in 1x mode.
 		targetX = screenCenter.x - mapPixelWidth * 0.5f;
 	}
 	else
 	{
-		const float halfView = viewWidth * 0.5f;
-		const float minCenter = MIN(halfView, mapPixelWidth * 0.5f);
-		const float maxCenter = MAX(minCenter, mapPixelWidth - halfView);
-		const float cameraCenterX = MIN(MAX(playerPoint.x, minCenter), maxCenter);
+		const float halfViewX = viewWidth * 0.5f;
+		const float minCenterX = MIN(halfViewX, mapPixelWidth * 0.5f);
+		const float maxCenterX = MAX(minCenterX, mapPixelWidth - halfViewX);
+		const float cameraCenterX = MIN(MAX(playerPoint.x, minCenterX), maxCenterX);
 		targetX = screenCenter.x - cameraCenterX;
 	}
-	const Vec2 targetPosition(targetX, 0.0f);
+
+	float targetY = 0.0f;
+	if (UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1) >= 2)
+	{
+		const float halfViewY = viewHeight * 0.5f;
+		const float minCenterY = MIN(halfViewY, mapPixelHeight * 0.5f);
+		const float maxCenterY = MAX(minCenterY, mapPixelHeight - halfViewY);
+		const float cameraCenterY = MIN(MAX(playerPoint.y, minCenterY), maxCenterY);
+		targetY = screenCenter.y - cameraCenterY;
+	}
+	const Vec2 targetPosition(targetX, targetY);
 	const Vec2 smoothPosition = ccpLerp(currentCameraPosition, targetPosition, 0.12f);
 	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
