@@ -97,11 +97,24 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	}
 
 	const Vec2 targetPosition(targetX, 0.0f);
-	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
+
+	// Convert the transformed layer position back to the unscaled camera
+	// coordinates before smoothing; otherwise zoomed cameras drift over time.
+	const float zoom = layer->getScale();
+	const Vec2 center(winSize.width * 0.5f, winSize.height * 0.5f);
+	const Vec2 currentLayerPosition = layer->getPosition();
+	const Vec2 currentCameraPosition =
+		(currentLayerPosition - center * (1.0f - zoom)) / zoom;
+	const Vec2 smoothPosition = ccpLerp(currentCameraPosition, targetPosition, 0.12f);
+
 	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
-	layer->setPosition(smoothPosition + shakeOffset);
+
+	// Scale only the world layer. Reposition its origin so zooming stays
+	// centered on the visible screen while the HUD remains at its normal size.
+	const Vec2 worldCameraPosition = smoothPosition + shakeOffset;
+	layer->setPosition(center * (1.0f - zoom) + worldCameraPosition * zoom);
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
@@ -186,7 +199,17 @@ bool GameLayer::init()
 	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
-	return Layer::init();
+	if (!Layer::init())
+		return false;
+
+	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
+	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
+	const float cameraZoom = static_cast<float>(cameraSize);
+	setScale(cameraZoom);
+	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
+	setPosition(screenCenter * (1.0f - cameraZoom));
+
+	return true;
 }
 
 void GameLayer::onEnter()

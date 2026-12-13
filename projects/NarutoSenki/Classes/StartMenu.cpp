@@ -152,7 +152,8 @@ StartMenu::StartMenu()
 	optionsLayer = nullptr;
 	optionsFadeLayer = nullptr;
 	cameraPreviewLabel = nullptr;
-	cameraPreview25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
+	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
 	menuText = nullptr;
 	hardCoreLayer = nullptr;
 	notice_layer = nullptr;
@@ -561,7 +562,7 @@ void StartMenu::showOptionsLayer()
     title->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.91f));
     optionsLayer->addChild(title, 2);
 
-    auto cameraButtonLabel = CCLabelTTF::create("CAMERA SETTING", FONT_NAME, 18);
+    auto cameraButtonLabel = CCLabelTTF::create("CAMERA SIZE", FONT_NAME, 18);
     auto cameraButton = CCMenuItemLabel::create(cameraButtonLabel, this, menu_selector(StartMenu::onCameraSetting));
     cameraButton->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.78f));
     auto cameraMenu = Menu::create(cameraButton, nullptr);
@@ -600,19 +601,25 @@ void StartMenu::showOptionsLayer()
 
 void StartMenu::updateCameraPreview()
 {
-    if (cameraPreviewLabel) cameraPreviewLabel->setString(cameraPreview25D ? "2.5D" : "2D");
+    if (cameraPreviewLabel)
+    {
+        cameraSize = MAX(1, MIN(3, cameraSize));
+        const string label = format("{}x", cameraSize);
+        cameraPreviewLabel->setString(label.c_str());
+    }
 }
 
 void StartMenu::onCameraSetting(Ref *sender)
 {
-    cameraPreview25D = !cameraPreview25D;
+    // Cycle through the three gameplay zoom levels: 1x -> 2x -> 3x -> 1x.
+    cameraSize = (cameraSize % 3) + 1;
     updateCameraPreview();
     SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
 }
 
 void StartMenu::onOptionsStart(Ref *sender)
 {
-    UserDefault::sharedUserDefault()->setBoolForKey("cameraPreview25D", cameraPreview25D);
+    UserDefault::sharedUserDefault()->setIntegerForKey("cameraSize", cameraSize);
     UserDefault::sharedUserDefault()->flush();
     SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/confirm.ogg");
     if (optionsLayer) { optionsLayer->removeFromParent(); optionsLayer = nullptr; }

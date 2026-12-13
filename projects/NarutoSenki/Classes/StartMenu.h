@@ -103,5 +103,5 @@ private:
 	Layer *optionsLayer;
 	LayerColor *optionsFadeLayer;
 	CCLabelTTF *cameraPreviewLabel;
-	bool cameraPreview25D;
+	int cameraSize;
 };
