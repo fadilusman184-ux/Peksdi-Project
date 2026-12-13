@@ -156,151 +156,98 @@ void LoadLayer::perloadCharIMG(const string &name)
 	KTools::prepareFileOGG(name);
 
 	path = format("Unit/Ninja/{}/{}.plist", name, name);
-	addSprites(path);
+	addReusableMatchSpritesOnce(path);
 	// Add extra sprites
 	if (name == HeroEnum::Jiraiya)
 	{
-		addSprites(mk_ninja_plist("SageJiraiya"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("SageJiraiya"));
 		KTools::prepareFileOGG(HeroEnum::SageJiraiya);
 	}
 	else if (name == HeroEnum::Kankuro)
 	{
-		addSprites(mk_kugutsu_plist("Karasu"));
-		addSprites(mk_kugutsu_plist("Sanshouuo"));
-		addSprites(mk_kugutsu_plist("Saso"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("Karasu"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("Sanshouuo"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("Saso"));
 	}
 	else if (name == HeroEnum::Chiyo)
 	{
-		addSprites(mk_kugutsu_plist("Parents"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("Parents"));
 	}
 	else if (name == HeroEnum::Kakuzu)
 	{
-		addSprites(mk_kugutsu_plist("MaskRaiton"));
-		addSprites(mk_kugutsu_plist("MaskFuton"));
-		addSprites(mk_kugutsu_plist("MaskKaton"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("MaskRaiton"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("MaskFuton"));
+		addReusableMatchSpritesOnce(mk_kugutsu_plist("MaskKaton"));
 	}
 	else if (name == HeroEnum::Naruto)
 	{
-		addSprites(mk_ninja_plist("RikudoNaruto"));
-		addSprites(mk_ninja_plist("SageNaruto"));
-		addSprites(mk_kuchiyose_plist("Kurama"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("RikudoNaruto"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("SageNaruto"));
+		addReusableMatchSpritesOnce(mk_kuchiyose_plist("Kurama"));
 		KTools::prepareFileOGG(HeroEnum::SageNaruto);
 		KTools::prepareFileOGG(HeroEnum::RikudoNaruto);
 	}
 	else if (name == HeroEnum::Lee)
 	{
-		addSprites(mk_ninja_plist("RockLee"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("RockLee"));
 	}
 	else if (name == HeroEnum::Tsunade)
 	{
-		addSprites(mk_kuchiyose_plist("Slug"));
+		addReusableMatchSpritesOnce(mk_kuchiyose_plist("Slug"));
 	}
 	else if (name == HeroEnum::Kakashi)
 	{
-		addSprites(mk_kuchiyose_plist("DogWall"));
+		addReusableMatchSpritesOnce(mk_kuchiyose_plist("DogWall"));
 	}
 	else if (name == HeroEnum::Deidara)
 	{
-		addSprites(mk_kuchiyose_plist("Centipede"));
+		addReusableMatchSpritesOnce(mk_kuchiyose_plist("Centipede"));
 	}
 	else if (name == HeroEnum::Pain)
 	{
-		addSprites(mk_ninja_plist("AnimalPath"));
-		addSprites(mk_ninja_plist("AsuraPath"));
-		addSprites(mk_ninja_plist("NarakaPath"));
-		// addSprites(mk_ninja_plist("HumanPath"));
-		// addSprites(mk_ninja_plist("PertaPath"));
-		addSprites(mk_ninja_plist("Nagato"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("AnimalPath"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("AsuraPath"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("NarakaPath"));
+		// addReusableMatchSpritesOnce(mk_ninja_plist("HumanPath"));
+		// addReusableMatchSpritesOnce(mk_ninja_plist("PertaPath"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato);
 	}
 	else if (name == HeroEnum::Sasuke)
 	{
-		addSprites(mk_ninja_plist("ImmortalSasuke"));
+		addReusableMatchSpritesOnce(mk_ninja_plist("ImmortalSasuke"));
 		KTools::prepareFileOGG(HeroEnum::ImmortalSasuke);
 	}
 	else if (name == HeroEnum::Kiba)
 	{
-		addSprites(mk_kuchiyose_plist("Akamaru"));
+		addReusableMatchSpritesOnce(mk_kuchiyose_plist("Akamaru"));
 	}
 }
 
 void LoadLayer::unloadCharIMG(CharacterBase *c)
 {
+	// Do not remove character SpriteFrames during match teardown. The outgoing
+	// scene and the next scene can overlap during transitions, and characters
+	// may still hold animation/frame references. Keep the atlases cached and
+	// register them only once in perloadCharIMG() for subsequent matches.
 	if (c == nullptr || c->isClone() || c->isSummon())
 		return;
 
 	const auto name = c->getName();
-
-	// Keep skill atlases cached for the next match.
-
-	removeSprites(format("Unit/Ninja/{}/{}.plist", name, name));
-
 	if (c->isPlayerOrCom())
 		KTools::prepareFileOGG(name, true);
 
-	// Release every extra atlas that perloadCharIMG() can add.
 	if (name == HeroEnum::Jiraiya)
-	{
-		removeSprites(mk_ninja_plist("SageJiraiya"));
 		KTools::prepareFileOGG(HeroEnum::SageJiraiya, true);
-	}
-	else if (name == HeroEnum::Kankuro)
-	{
-		removeSprites(mk_kugutsu_plist("Karasu"));
-		removeSprites(mk_kugutsu_plist("Sanshouuo"));
-		removeSprites(mk_kugutsu_plist("Saso"));
-	}
-	else if (name == HeroEnum::Chiyo)
-	{
-		removeSprites(mk_kugutsu_plist("Parents"));
-	}
-	else if (name == HeroEnum::Kakuzu)
-	{
-		removeSprites(mk_kugutsu_plist("MaskRaiton"));
-		removeSprites(mk_kugutsu_plist("MaskFuton"));
-		removeSprites(mk_kugutsu_plist("MaskKaton"));
-	}
 	else if (name == HeroEnum::Naruto)
 	{
-		removeSprites(mk_ninja_plist("SageNaruto"));
-		removeSprites(mk_ninja_plist("RikudoNaruto"));
-		removeSprites(mk_kuchiyose_plist("Kurama"));
 		KTools::prepareFileOGG(HeroEnum::SageNaruto, true);
 		KTools::prepareFileOGG(HeroEnum::RikudoNaruto, true);
 	}
-	else if (name == HeroEnum::Lee)
-	{
-		removeSprites(mk_ninja_plist("RockLee"));
-	}
-	else if (name == HeroEnum::Tsunade)
-	{
-		removeSprites(mk_kuchiyose_plist("Slug"));
-	}
-	else if (name == HeroEnum::Kakashi)
-	{
-		removeSprites(mk_kuchiyose_plist("DogWall"));
-	}
-	else if (name == HeroEnum::Deidara)
-	{
-		removeSprites(mk_kuchiyose_plist("Centipede"));
-	}
 	else if (name == HeroEnum::Pain)
-	{
-		removeSprites(mk_ninja_plist("AnimalPath"));
-		removeSprites(mk_ninja_plist("AsuraPath"));
-		removeSprites(mk_ninja_plist("NarakaPath"));
-		removeSprites(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato, true);
-	}
 	else if (name == HeroEnum::Sasuke)
-	{
-		removeSprites(mk_ninja_plist("ImmortalSasuke"));
 		KTools::prepareFileOGG(HeroEnum::ImmortalSasuke, true);
-	}
-	else if (name == HeroEnum::Kiba)
-	{
-		removeSprites(mk_kuchiyose_plist("Akamaru"));
-	}
 }
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
