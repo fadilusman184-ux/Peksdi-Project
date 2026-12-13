@@ -75,6 +75,43 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	if (!layer || !layer->currentMap)
 		return;
 
+	// 1x: use the original camera logic exactly; no custom viewport math.
+	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
+	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
+	if (cameraSize == 1)
+	{
+		// Original 1x camera code (kept unchanged).
+		CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->controlChar;
+		if (!followTarget)
+			followTarget = layer->currentPlayer;
+		if (!followTarget)
+			return;
+
+		const Vec2 playerPoint = followTarget->getPosition();
+		const float mapPixelWidth = layer->currentMap->getContentSize().width;
+
+		float targetX;
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		{
+			targetX = winSize.width * 0.5f - (mapPixelWidth * 0.5f);
+		}
+		else
+		{
+			const float x = MAX(playerPoint.x, winSize.width / 2.0f);
+			const float clampedX = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+			targetX = winSize.width / 2.0f - clampedX;
+		}
+
+		const Vec2 targetPosition(targetX, 0.0f);
+		const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
+		Vec2 shakeOffset(0.0f, 0.0f);
+		if (layer->_isShacking)
+			shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
+		layer->setPosition(smoothPosition + shakeOffset);
+		return;
+	}
+
+	// 2x and 3x use their own scaled viewport and player-follow camera.
 	// Follow the actual human-controlled player. During an Ougi sequence,
 	// temporarily follow the Ougi character instead.
 	CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->currentPlayer;
@@ -103,31 +140,19 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	// Keep the player centered on both axes in 2x/3x. Clamp each camera
 	// axis to the map bounds so no empty area outside the map is exposed.
 	// 1x retains the original vertical camera position.
-	float targetX;
-	const bool duelMode = getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss;
-	if (duelMode && UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1) == 1)
-	{
-		// Preserve the original centered arena camera in 1x mode.
-		targetX = screenCenter.x - mapPixelWidth * 0.5f;
-	}
-	else
-	{
-		const float halfViewX = viewWidth * 0.5f;
-		const float minCenterX = MIN(halfViewX, mapPixelWidth * 0.5f);
-		const float maxCenterX = MAX(minCenterX, mapPixelWidth - halfViewX);
-		const float cameraCenterX = MIN(MAX(playerPoint.x, minCenterX), maxCenterX);
-		targetX = screenCenter.x - cameraCenterX;
-	}
+	// This section is reached only by 2x/3x. Keep its follow logic
+	// independent from the untouched 1x camera path above.
+	const float halfViewX = viewWidth * 0.5f;
+	const float minCenterX = MIN(halfViewX, mapPixelWidth * 0.5f);
+	const float maxCenterX = MAX(minCenterX, mapPixelWidth - halfViewX);
+	const float cameraCenterX = MIN(MAX(playerPoint.x, minCenterX), maxCenterX);
+	const float targetX = screenCenter.x - cameraCenterX;
 
-	float targetY = 0.0f;
-	if (UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1) >= 2)
-	{
-		const float halfViewY = viewHeight * 0.5f;
-		const float minCenterY = MIN(halfViewY, mapPixelHeight * 0.5f);
-		const float maxCenterY = MAX(minCenterY, mapPixelHeight - halfViewY);
-		const float cameraCenterY = MIN(MAX(playerPoint.y, minCenterY), maxCenterY);
-		targetY = screenCenter.y - cameraCenterY;
-	}
+	const float halfViewY = viewHeight * 0.5f;
+	const float minCenterY = MIN(halfViewY, mapPixelHeight * 0.5f);
+	const float maxCenterY = MAX(minCenterY, mapPixelHeight - halfViewY);
+	const float cameraCenterY = MIN(MAX(playerPoint.y, minCenterY), maxCenterY);
+	const float targetY = screenCenter.y - cameraCenterY;
 	const Vec2 targetPosition(targetX, targetY);
 	const Vec2 smoothPosition = ccpLerp(currentCameraPosition, targetPosition, 0.12f);
 	Vec2 shakeOffset(0.0f, 0.0f);
@@ -226,19 +251,27 @@ bool GameLayer::init()
 	if (!Layer::init())
 		return false;
 
-	// The selected virtual gameplay resolution is rendered into the existing
-	// screen area. Independent axis scales reproduce the requested 570x320,
-	// 500x250 and 450x200 view sizes while leaving the sibling HUD untouched.
+	// 1x: do not touch the node transform at all. This is the exact
+	// original Layer behavior. Only 2x/3x enable custom viewport scaling.
 	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
 	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
-	static const float virtualWidths[] = {570.0f, 500.0f, 450.0f};
-	static const float virtualHeights[] = {320.0f, 250.0f, 200.0f};
-	const float cameraScaleX = winSize.width / virtualWidths[cameraSize - 1];
-	const float cameraScaleY = winSize.height / virtualHeights[cameraSize - 1];
-	setScaleX(cameraScaleX);
-	setScaleY(cameraScaleY);
-	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
-	setPosition(screenCenter.x * (1.0f - cameraScaleX), screenCenter.y * (1.0f - cameraScaleY));
+	if (cameraSize == 1)
+	{
+		// 1x must remain pixel-for-pixel original: remove all custom scaling.
+		setScale(1.0f);
+		setPosition(Vec2::ZERO);
+	}
+	else
+	{
+		static const float virtualWidths[] = {570.0f, 500.0f, 450.0f};
+		static const float virtualHeights[] = {320.0f, 250.0f, 200.0f};
+		const float cameraScaleX = winSize.width / virtualWidths[cameraSize - 1];
+		const float cameraScaleY = winSize.height / virtualHeights[cameraSize - 1];
+		setScaleX(cameraScaleX);
+		setScaleY(cameraScaleY);
+		const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
+		setPosition(screenCenter.x * (1.0f - cameraScaleX), screenCenter.y * (1.0f - cameraScaleY));
+	}
 
 	return true;
 }
