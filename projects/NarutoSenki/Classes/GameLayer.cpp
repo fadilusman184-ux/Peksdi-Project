@@ -259,23 +259,27 @@ void GameLayer::initTileMap()
 			? requestedMapId
 			: (random(mapCount) + 1);
 	currentMap = TMXTiledMap::create(GetMapPath(mapId));
-	// 2.5D uses a real four-corner mesh warp on the rendered map view.
-	// Unlike Node::setRotationX(), this creates a trapezoid (far edge narrower)
-	// instead of a parallelogram. Units are separate GameLayer children, so
-	// characters, minions and turrets remain upright and keep their gameplay
-	// coordinates/collision unchanged.
+	// 2.5D floor perspective: use the map's full local mesh and overscan
+	// horizontally so the trapezoid never exposes black wedges at screen edges.
+	// CharacterBase applies the matching visual-only depth scale/projection;
+	// gameplay positions, collision and AI coordinates remain untouched.
 	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	if (camera25D)
 	{
 		const Size viewSize = Director::sharedDirector()->getWinSize();
+		const float mapPixelWidth = currentMap->getContentSize().width;
+		const float halfOverscan = mapPixelWidth * 0.25f;
+		const float farOverscan = mapPixelWidth * 0.04f;
+
 		CCGrid3D *perspectiveGrid = CCGrid3D::create(CCSizeMake(1, 1));
 		if (perspectiveGrid)
 		{
-			const float topInset = viewSize.width * 0.18f;
-			ccVertex3F bottomLeft = {0.0f, 0.0f, 0.0f};
-			ccVertex3F bottomRight = {viewSize.width, 0.0f, 0.0f};
-			ccVertex3F topRight = {viewSize.width - topInset, viewSize.height, 0.0f};
-			ccVertex3F topLeft = {topInset, viewSize.height, 0.0f};
+			// Near edge is wider; far edge is narrower. Both extend past the
+			// viewport, so no black triangles are visible while the camera moves.
+			ccVertex3F bottomLeft = {-halfOverscan, 0.0f, 0.0f};
+			ccVertex3F bottomRight = {mapPixelWidth + halfOverscan, 0.0f, 0.0f};
+			ccVertex3F topRight = {mapPixelWidth + farOverscan, viewSize.height, 0.0f};
+			ccVertex3F topLeft = {-farOverscan, viewSize.height, 0.0f};
 			perspectiveGrid->setVertex(ccp(0, 0), bottomLeft);
 			perspectiveGrid->setVertex(ccp(1, 0), bottomRight);
 			perspectiveGrid->setVertex(ccp(1, 1), topRight);

@@ -246,6 +246,43 @@ void CharacterBase::readData(CCArray *tmpData, string &attackType, uint32_t &att
 	}
 }
 
+CCAffineTransform CharacterBase::nodeToParentTransform(void)
+{
+	CCAffineTransform transform = Sprite::nodeToParentTransform();
+
+	// Apply perspective only when the global 2.5D camera option is enabled.
+	// This is a render transform: getPosition(), AI, attacks and collisions
+	// continue to use the original world coordinates.
+	GameLayer *gameLayer = getGameLayer();
+	if (!gameLayer || !gameLayer->currentMap ||
+		!UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false))
+	{
+		return transform;
+	}
+
+	const float mapWidth = gameLayer->currentMap->getContentSize().width;
+	const float mapHeight = gameLayer->currentMap->getContentSize().height;
+	if (mapWidth <= 0.0f || mapHeight <= 0.0f)
+		return transform;
+
+	const Vec2 worldPosition = getPosition();
+	const float depth = MAX(0.0f, MIN(1.0f, worldPosition.y / mapHeight));
+
+	// Near units remain full-size; far units become progressively smaller.
+	// 0.68 at the far edge gives a visible depth cue without flattening sprites.
+	const float perspectiveScale = 1.0f - (0.32f * depth);
+	const float mapCenterX = mapWidth * 0.5f;
+	const float projectedX = mapCenterX + ((worldPosition.x - mapCenterX) * perspectiveScale);
+
+	transform.a *= perspectiveScale;
+	transform.b *= perspectiveScale;
+	transform.c *= perspectiveScale;
+	transform.d *= perspectiveScale;
+	transform.tx += projectedX - worldPosition.x;
+
+	return transform;
+}
+
 void CharacterBase::update(float dt)
 {
 	// Fast-movement afterimage. This is purely visual: it does not clone the

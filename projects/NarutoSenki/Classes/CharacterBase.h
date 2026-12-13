@@ -33,6 +33,8 @@ using ActionMap = Map<ActionFlag, FiniteTimeAction *>;
 
 public:
 	CharacterBase();
+	// Visual-only 2.5D projection. Keeps the logical world position unchanged.
+	CCAffineTransform nodeToParentTransform(void) override;
 
 	virtual void		setID(const string &name, Role role, Group group);
 	virtual void		setHPbar();
