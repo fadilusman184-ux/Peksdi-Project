@@ -83,38 +83,46 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 
 	const Vec2 playerPoint = followTarget->getPosition();
 	const float mapPixelWidth = layer->currentMap->getContentSize().width;
+	const float scaleX = MAX(0.001f, layer->getScaleX());
+	const float scaleY = MAX(0.001f, layer->getScaleY());
+	const float viewWidth = winSize.width / scaleX;
+	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
 
+	// Recover the camera's unscaled world offset before smoothing. This keeps
+	// player tracking correct for all three virtual gameplay sizes.
+	const Vec2 layerPosition = layer->getPosition();
+	const Vec2 currentCameraPosition(
+		(layerPosition.x - screenCenter.x * (1.0f - scaleX)) / scaleX,
+		(layerPosition.y - screenCenter.y * (1.0f - scaleY)) / scaleY);
+
+	// Follow the selected player in every mode. Clamp against the virtual
+	// viewport width so the camera never exposes space beyond the map edges.
 	float targetX;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	const bool duelMode = getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss;
+	if (duelMode && scaleX <= 1.0001f)
 	{
-		targetX = winSize.width * 0.5f - (mapPixelWidth * 0.5f);
+		// Preserve the original centered arena camera in 1x mode.
+		targetX = screenCenter.x - mapPixelWidth * 0.5f;
 	}
 	else
 	{
-		const float x = MAX(playerPoint.x, winSize.width / 2.0f);
-		const float clampedX = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
-		targetX = winSize.width / 2.0f - clampedX;
+		const float halfView = viewWidth * 0.5f;
+		const float minCenter = MIN(halfView, mapPixelWidth * 0.5f);
+		const float maxCenter = MAX(minCenter, mapPixelWidth - halfView);
+		const float cameraCenterX = MIN(MAX(playerPoint.x, minCenter), maxCenter);
+		targetX = screenCenter.x - cameraCenterX;
 	}
-
 	const Vec2 targetPosition(targetX, 0.0f);
-
-	// Convert the transformed layer position back to the unscaled camera
-	// coordinates before smoothing; otherwise zoomed cameras drift over time.
-	const float zoom = layer->getScale();
-	const Vec2 center(winSize.width * 0.5f, winSize.height * 0.5f);
-	const Vec2 currentLayerPosition = layer->getPosition();
-	const Vec2 currentCameraPosition =
-		(currentLayerPosition - center * (1.0f - zoom)) / zoom;
 	const Vec2 smoothPosition = ccpLerp(currentCameraPosition, targetPosition, 0.12f);
-
 	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
 
-	// Scale only the world layer. Reposition its origin so zooming stays
-	// centered on the visible screen while the HUD remains at its normal size.
-	const Vec2 worldCameraPosition = smoothPosition + shakeOffset;
-	layer->setPosition(center * (1.0f - zoom) + worldCameraPosition * zoom);
+	// Transform only the world layer. HUD is a sibling in LoadLayer and stays
+	// at its original scale and screen coordinates.
+	layer->setPosition(
+		 screenCenter.x * (1.0f - scaleX) + (smoothPosition.x + shakeOffset.x) * scaleX,
+		 screenCenter.y * (1.0f - scaleY) + (smoothPosition.y + shakeOffset.y) * scaleY);
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
@@ -202,12 +210,19 @@ bool GameLayer::init()
 	if (!Layer::init())
 		return false;
 
+	// The selected virtual gameplay resolution is rendered into the existing
+	// screen area. Independent axis scales reproduce the requested 570x320,
+	// 500x250 and 450x200 view sizes while leaving the sibling HUD untouched.
 	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
 	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
-	const float cameraZoom = static_cast<float>(cameraSize);
-	setScale(cameraZoom);
+	static const float virtualWidths[] = {570.0f, 500.0f, 450.0f};
+	static const float virtualHeights[] = {320.0f, 250.0f, 200.0f};
+	const float cameraScaleX = winSize.width / virtualWidths[cameraSize - 1];
+	const float cameraScaleY = winSize.height / virtualHeights[cameraSize - 1];
+	setScaleX(cameraScaleX);
+	setScaleY(cameraScaleY);
 	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
-	setPosition(screenCenter * (1.0f - cameraZoom));
+	setPosition(screenCenter.x * (1.0f - cameraScaleX), screenCenter.y * (1.0f - cameraScaleY));
 
 	return true;
 }

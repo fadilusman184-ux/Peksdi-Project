@@ -603,15 +603,13 @@ void StartMenu::updateCameraPreview()
 {
     if (cameraPreviewLabel)
     {
-        cameraSize = MAX(1, MIN(3, cameraSize));
-        const string label = format("{}x", cameraSize);
-        cameraPreviewLabel->setString(label.c_str());
+        const char *sizeLabel = cameraSize == 1 ? "1x" : (cameraSize == 2 ? "2x" : "3x");
+        cameraPreviewLabel->setString(sizeLabel);
     }
 }
 
 void StartMenu::onCameraSetting(Ref *sender)
 {
-    // Cycle through the three gameplay zoom levels: 1x -> 2x -> 3x -> 1x.
     cameraSize = (cameraSize % 3) + 1;
     updateCameraPreview();
     SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
