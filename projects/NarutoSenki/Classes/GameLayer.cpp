@@ -82,26 +82,10 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 		return;
 
 	const Vec2 playerPoint = followTarget->getPosition();
-	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	const float mapPixelWidth = layer->currentMap->getContentSize().width;
-	const float mapPixelHeight = layer->currentMap->getContentSize().height;
-	float projectedX = playerPoint.x;
-
-	if (camera25D && mapPixelWidth > 0.0f && mapPixelHeight > 0.0f)
-	{
-		const float depth = MAX(0.0f, MIN(1.0f, playerPoint.y / mapPixelHeight));
-		const float perspectiveScale = 1.0f - (0.32f * depth);
-		const float mapCenterX = mapPixelWidth * 0.5f;
-		projectedX = mapCenterX + ((playerPoint.x - mapCenterX) * perspectiveScale);
-	}
 
 	float targetX;
-	if (camera25D)
-	{
-		targetX = winSize.width * 0.5f - projectedX;
-		targetX = MIN(0.0f, MAX(winSize.width - mapPixelWidth, targetX));
-	}
-	else if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
 	{
 		targetX = winSize.width * 0.5f - (mapPixelWidth * 0.5f);
 	}
@@ -112,15 +96,8 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 		targetX = winSize.width / 2.0f - clampedX;
 	}
 
-	float targetY = 0.0f;
-	if (camera25D && mapPixelHeight > winSize.height)
-	{
-		targetY = winSize.height * 0.5f - playerPoint.y;
-		targetY = MIN(0.0f, MAX(winSize.height - mapPixelHeight, targetY));
-	}
-
-	const Vec2 targetPosition(targetX, targetY);
-	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, camera25D ? 0.20f : 0.12f);
+	const Vec2 targetPosition(targetX, 0.0f);
+	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
@@ -278,43 +255,6 @@ void GameLayer::initTileMap()
 			? requestedMapId
 			: (random(mapCount) + 1);
 	currentMap = TMXTiledMap::create(GetMapPath(mapId));
-	// 2.5D floor perspective: use the map's full local mesh and overscan
-	// horizontally so the trapezoid never exposes black wedges at screen edges.
-	// CharacterBase applies the matching visual-only depth scale/projection;
-	// gameplay positions, collision and AI coordinates remain untouched.
-	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
-	if (camera25D)
-	{
-		const float mapPixelWidth = currentMap->getContentSize().width;
-		const float mapPixelHeight = currentMap->getContentSize().height;
-
-		// Subdivide the floor so the texture is not stretched as one giant quad.
-		const int gridColumns = 24;
-		const int gridRows = 8;
-		CCGrid3D *perspectiveGrid = CCGrid3D::create(CCSizeMake(gridColumns, gridRows));
-		if (perspectiveGrid && mapPixelWidth > 0.0f && mapPixelHeight > 0.0f)
-		{
-			const float mapCenterX = mapPixelWidth * 0.5f;
-			for (int row = 0; row <= gridRows; ++row)
-			{
-				const float depth = static_cast<float>(row) / gridRows;
-				const float widthScale = 0.82f + (0.36f * depth);
-				const float y = mapPixelHeight * depth;
-				for (int column = 0; column <= gridColumns; ++column)
-				{
-					const float x = mapPixelWidth * static_cast<float>(column) / gridColumns;
-					ccVertex3F vertex = {
-						mapCenterX + ((x - mapCenterX) * widthScale),
-						y,
-						0.0f
-					};
-					perspectiveGrid->setVertex(ccp(column, row), vertex);
-				}
-			}
-			perspectiveGrid->setActive(true);
-			currentMap->setGrid(perspectiveGrid);
-		}
-	}
 	addChild(currentMap, kMapOrder);
 }
 
