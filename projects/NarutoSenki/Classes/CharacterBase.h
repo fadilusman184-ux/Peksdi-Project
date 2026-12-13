@@ -303,6 +303,11 @@ public:
 	void				changeAction2();
 	void				changeGroup();
 private:
+	Sprite* _camera25DShadowScaleTarget;
+	float _camera25DShadowBaseScaleX;
+	float _camera25DShadowBaseScaleY;
+	bool _camera25DShadowScaleCaptured;
+
 	template <typename T>
 	typename std::enable_if<std::is_base_of<CharacterBase, T>::value, void>::type
 	changeGroupBy(const vector<T *> &list);

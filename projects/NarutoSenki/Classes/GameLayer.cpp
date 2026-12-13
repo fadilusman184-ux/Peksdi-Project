@@ -72,36 +72,55 @@ void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 
 void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 {
-	if (!layer || !layer->currentPlayer)
+	if (!layer || !layer->currentMap)
 		return;
 
-	Vec2 playerPoint;
-	if (layer->ougisChar)
-		playerPoint = layer->ougisChar->getPosition();
-	else if (layer->controlChar)
-		playerPoint = layer->controlChar->getPosition();
-	else
-		playerPoint = layer->currentPlayer->getPosition();
-
-	if (!layer->currentMap)
+	CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->controlChar;
+	if (!followTarget)
+		followTarget = layer->currentPlayer;
+	if (!followTarget)
 		return;
 
-	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
-	float x;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	const Vec2 playerPoint = followTarget->getPosition();
+	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	const float mapPixelWidth = layer->currentMap->getContentSize().width;
+	const float mapPixelHeight = layer->currentMap->getContentSize().height;
+	float projectedX = playerPoint.x;
+
+	if (camera25D && mapPixelWidth > 0.0f && mapPixelHeight > 0.0f)
 	{
-		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
-		x = mapPixelWidth / 2.0f;
+		const float depth = MAX(0.0f, MIN(1.0f, playerPoint.y / mapPixelHeight));
+		const float perspectiveScale = 1.0f - (0.32f * depth);
+		const float mapCenterX = mapPixelWidth * 0.5f;
+		projectedX = mapCenterX + ((playerPoint.x - mapCenterX) * perspectiveScale);
+	}
+
+	float targetX;
+	if (camera25D)
+	{
+		targetX = winSize.width * 0.5f - projectedX;
+		targetX = MIN(0.0f, MAX(winSize.width - mapPixelWidth, targetX));
+	}
+	else if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	{
+		targetX = winSize.width * 0.5f - (mapPixelWidth * 0.5f);
 	}
 	else
 	{
-		x = MAX(playerPoint.x, winSize.width / 2.0f);
-		x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+		const float x = MAX(playerPoint.x, winSize.width / 2.0f);
+		const float clampedX = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+		targetX = winSize.width / 2.0f - clampedX;
 	}
-	const Vec2 targetPosition(winSize.width / 2.0f - x, 0.0f);
-	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 
-	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
+	float targetY = 0.0f;
+	if (camera25D && mapPixelHeight > winSize.height)
+	{
+		targetY = winSize.height * 0.5f - playerPoint.y;
+		targetY = MIN(0.0f, MAX(winSize.height - mapPixelHeight, targetY));
+	}
+
+	const Vec2 targetPosition(targetX, targetY);
+	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, camera25D ? 0.20f : 0.12f);
 	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
@@ -266,24 +285,32 @@ void GameLayer::initTileMap()
 	const bool camera25D = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
 	if (camera25D)
 	{
-		const Size viewSize = Director::sharedDirector()->getWinSize();
 		const float mapPixelWidth = currentMap->getContentSize().width;
-		const float halfOverscan = mapPixelWidth * 0.25f;
-		const float farOverscan = mapPixelWidth * 0.04f;
+		const float mapPixelHeight = currentMap->getContentSize().height;
 
-		CCGrid3D *perspectiveGrid = CCGrid3D::create(CCSizeMake(1, 1));
-		if (perspectiveGrid)
+		// Subdivide the floor so the texture is not stretched as one giant quad.
+		const int gridColumns = 24;
+		const int gridRows = 8;
+		CCGrid3D *perspectiveGrid = CCGrid3D::create(CCSizeMake(gridColumns, gridRows));
+		if (perspectiveGrid && mapPixelWidth > 0.0f && mapPixelHeight > 0.0f)
 		{
-			// Near edge is wider; far edge is narrower. Both extend past the
-			// viewport, so no black triangles are visible while the camera moves.
-			ccVertex3F bottomLeft = {-halfOverscan, 0.0f, 0.0f};
-			ccVertex3F bottomRight = {mapPixelWidth + halfOverscan, 0.0f, 0.0f};
-			ccVertex3F topRight = {mapPixelWidth + farOverscan, viewSize.height, 0.0f};
-			ccVertex3F topLeft = {-farOverscan, viewSize.height, 0.0f};
-			perspectiveGrid->setVertex(ccp(0, 0), bottomLeft);
-			perspectiveGrid->setVertex(ccp(1, 0), bottomRight);
-			perspectiveGrid->setVertex(ccp(1, 1), topRight);
-			perspectiveGrid->setVertex(ccp(0, 1), topLeft);
+			const float mapCenterX = mapPixelWidth * 0.5f;
+			for (int row = 0; row <= gridRows; ++row)
+			{
+				const float depth = static_cast<float>(row) / gridRows;
+				const float widthScale = 0.82f + (0.36f * depth);
+				const float y = mapPixelHeight * depth;
+				for (int column = 0; column <= gridColumns; ++column)
+				{
+					const float x = mapPixelWidth * static_cast<float>(column) / gridColumns;
+					ccVertex3F vertex = {
+						mapCenterX + ((x - mapCenterX) * widthScale),
+						y,
+						0.0f
+					};
+					perspectiveGrid->setVertex(ccp(column, row), vertex);
+				}
+			}
 			perspectiveGrid->setActive(true);
 			currentMap->setGrid(perspectiveGrid);
 		}

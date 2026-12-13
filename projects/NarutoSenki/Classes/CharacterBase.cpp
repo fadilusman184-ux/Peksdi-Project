@@ -117,6 +117,10 @@ CharacterBase::CharacterBase()
 	_heartEffect = nullptr;
 
 	_shadow = nullptr;
+	_camera25DShadowScaleTarget = nullptr;
+	_camera25DShadowBaseScaleX = 1.0f;
+	_camera25DShadowBaseScaleY = 1.0f;
+	_camera25DShadowScaleCaptured = false;
 
 	_healBuffValue = 0;
 	_skillUPBuffValue = 0;
@@ -384,7 +388,36 @@ void CharacterBase::update(float dt)
 
 	if (_shadow)
 	{
-		_shadow->setPosition(Vec2(getPositionX(), _originY ? _originY : getPositionY()));
+		float depthScale = 1.0f;
+		float projectedShadowX = getPositionX();
+		GameLayer *shadowGameLayer = getGameLayer();
+		if (shadowGameLayer && shadowGameLayer->currentMap &&
+			UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false))
+		{
+			const float mapWidth = shadowGameLayer->currentMap->getContentSize().width;
+			const float mapHeight = shadowGameLayer->currentMap->getContentSize().height;
+			if (mapWidth > 0.0f && mapHeight > 0.0f)
+			{
+				const float depth = MAX(0.0f, MIN(1.0f, getPositionY() / mapHeight));
+				depthScale = 1.0f - (0.32f * depth);
+				const float mapCenterX = mapWidth * 0.5f;
+				projectedShadowX = mapCenterX + ((getPositionX() - mapCenterX) * depthScale);
+			}
+		}
+
+		if (_camera25DShadowScaleTarget != _shadow)
+		{
+			_camera25DShadowScaleTarget = _shadow;
+			_camera25DShadowBaseScaleX = _shadow->getScaleX();
+			_camera25DShadowBaseScaleY = _shadow->getScaleY();
+			_camera25DShadowScaleCaptured = true;
+		}
+		if (_camera25DShadowScaleCaptured)
+		{
+			_shadow->setScaleX(_camera25DShadowBaseScaleX * depthScale);
+			_shadow->setScaleY(_camera25DShadowBaseScaleY * depthScale);
+		}
+		_shadow->setPosition(Vec2(projectedShadowX, _originY ? _originY : getPositionY()));
 	}
 
 	if (!_isControlled && _state != State::DEAD)
