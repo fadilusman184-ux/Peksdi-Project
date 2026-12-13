@@ -274,11 +274,8 @@ void GameLayer::initTileMap()
 		currentMap->setPosition(Vec2(mapPixelSize.width * 0.5f,
 									mapPixelSize.height * 0.5f));
 
-		// PERSPEKTIF TRAPESIUM KAYAK FOTO KANAN
-		// X dikunci 0, biar gak miring ke depan/belakang
-		// Y -20, biar atas sempit bawah lebar, karakter tetep berdiri 2D
-		currentMap->setRotationX(0.0f);
-		currentMap->setRotationY(-20.0f);
+		// Negative X rotation makes the far/top edge recede, creating depth.
+		currentMap->setRotationX(-25.0f);
 		currentMap->setScale(1.12f);
 	}
 	addChild(currentMap, kMapOrder);
@@ -544,7 +541,7 @@ void GameLayer::addFlog(float dt)
 		else
 			mainPosY = (3.5 - i / 1.5) * 32;
 		flog->_mainPosY = mainPosY;
-		flog->setPosition(Vec2(13 * 32, flog->_mainPosY));
+		flog->setPosition(Vec2(83 * 32, flog->_mainPosY));
 		flog->setHPbar();
 		flog->idle();
 		flog->doAI();
@@ -796,6 +793,7 @@ void GameLayer::JoyStickUpdate(Vec2 direction)
 {
 	if (!ougisChar)
 	{
+		// CCLOG("x:%f,y:%f",direction.x,direction.y);
 		currentPlayer->walk(direction);
 	}
 }
@@ -1231,7 +1229,7 @@ void GameLayer::clearAllUnitsMainTarget(CharacterBase *target)
 		else                                                                        \
 		{                                                                           \
 			horizontal = (isPressed(KEY_D) ? 1 : -1) + (isPressed(KEY_A) ? -1 : 1); \
-			horizontal = abs(horizontal) > 1 ? horizontal / 2 : horizontal;        \
+			horizontal = abs(horizontal) > 1 ? horizontal / 2 : horizontal;         \
 		}                                                                           \
 		if (horizontal != 0 || vertical != 0)                                       \
 		{                                                                           \
@@ -1409,6 +1407,31 @@ void GameLayer::keyEventHandle(GLFWwindow *window, int key, int scancode, int ke
 		}
 		break;
 	case KEY_F11:
+		// if (keyState)
+		// {
+		// 	// SET_FULL_SCREEN_MODE(_window, _isFullScreen);
+		// 	GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+		// 	if (nullptr == monitor)
+		// 	{
+		// 		return;
+		// 	}
+		// 	const GLFWvidmode *videoMode = glfwGetVideoMode(monitor);
+		// 	int width, height;
+		// 	glfwGetWindowSize(_window, &width, &height);
+		// 	if (_isFullScreen)
+		// 	{
+		// 		glfwSetWindowMonitor(_window, nullptr, videoMode->width / 2, videoMode->height / 2, WIDTH, HEIGHT, videoMode->refreshRate);
+		// 		glfwSetWindowPos(_window,
+		// 						 (videoMode->width - WIDTH) / 2,
+		// 						 (videoMode->height - HEIGHT) * 0.35f);
+		// 	}
+		// 	else
+		// 	{
+		// 		glfwSetWindowMonitor(_window, nullptr, 0, 0, videoMode->width, videoMode->height, videoMode->refreshRate);
+		// 		Director::sharedDirector()->getOpenGLView()->updateFrameSize(videoMode->width,videoMode->height);
+		// 	}
+		// 	_isFullScreen = !_isFullScreen;
+		// }
 		break;
 	}
 }
