@@ -259,7 +259,7 @@ bool GameLayer::init()
 	{
 		// 1x must remain pixel-for-pixel original: remove all custom scaling.
 		setScale(1.0f);
-		setPosition(Vec2::ZERO);
+		setPosition(Vec2(0.0f, 0.0f));
 	}
 	else
 	{
