@@ -660,9 +660,20 @@ public:
             auto overlay = Sprite::createWithSpriteFrameName("skill_freeze.png");
             if (overlay)
             {
-                overlay->setAnchorPoint(Vec2(0, 0));
-                overlay->setPosition(Vec2(0, 0));
-                overlay->setScale(1.0f);
+                // Match ActionButton::setOugisMark(): the blue LV2/LV4
+                // indicator fills the skill button and is centered on it.
+                // Because it is a child, it then inherits the exact same
+                // Custom HUD scale and movement as skill 4 / skill 5.
+                overlay->setAnchorPoint(Vec2(0.5f, 0.5f));
+                overlay->setPosition(Vec2(sprite->getContentSize().width * 0.5f,
+                                          sprite->getContentSize().height * 0.5f));
+                const Size overlaySize = overlay->getContentSize();
+                const Size buttonSize = sprite->getContentSize();
+                if (overlaySize.width > 0.0f && overlaySize.height > 0.0f)
+                {
+                    overlay->setScaleX(buttonSize.width / overlaySize.width);
+                    overlay->setScaleY(buttonSize.height / overlaySize.height);
+                }
                 sprite->addChild(overlay, 2);
             }
             auto level = CCLabelBMFont::create(key == "skill4" ? "LV2" : "LV4", Fonts::Default);
