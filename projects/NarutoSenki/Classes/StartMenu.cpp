@@ -535,7 +535,7 @@ void StartMenu::onMenuButtonClicked(MenuButton *button)
 
 // Draggable Custom HUDR editor. Preview icons are representative; live skill frames
 // and cooldown/level overlays remain owned by ActionButton during gameplay.
-class CustomHudEditor : public Layer
+class CustomHudEditor : public CCLayer
 {
 public:
     std::function<void(bool)> onClose;
@@ -547,11 +547,11 @@ public:
     Vec2 dragOffset;
     CCLabelTTF *scaleLabel = nullptr;
     float skillScale = 1.0f, activeGearScale = 1.0f, controlScale = 1.0f;
-    EventListenerTouchOneByOne *touchListener = nullptr;
+    bool touchRegistered = false;
 
     bool init()
     {
-        if (!Layer::init()) return false;
+        if (!CCLayer::init()) return false;
         addSprites("UI.plist");
         addSprites("Gears.plist");
         auto shade = LayerColor::create(ccc4(0, 0, 0, 220), winSize.width, winSize.height);
@@ -607,12 +607,6 @@ public:
         }
         updateScales();
 
-        touchListener = EventListenerTouchOneByOne::create();
-        touchListener->setSwallowTouches(true);
-        touchListener->onTouchBegan = CC_CALLBACK_2(CustomHudEditor::touchBegan, this);
-        touchListener->onTouchMoved = CC_CALLBACK_2(CustomHudEditor::touchMoved, this);
-        touchListener->onTouchEnded = CC_CALLBACK_2(CustomHudEditor::touchEnded, this);
-        _eventDispatcher->addEventListenerWithSceneGraphPriority(touchListener, this);
         return true;
     }
 
@@ -680,12 +674,27 @@ public:
             it.node->setScale(base * categoryScale);
         }
     }
-    bool touchBegan(Touch *touch, Event *)
+    void onEnter()
     {
-        Vec2 p = convertToNodeSpace(touch->getLocation());
+        CCLayer::onEnter();
+        Director::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, 5, true);
+        touchRegistered = true;
+    }
+    void onExit()
+    {
+        if (touchRegistered)
+        {
+            Director::sharedDirector()->getTouchDispatcher()->removeDelegate(this);
+            touchRegistered = false;
+        }
+        CCLayer::onExit();
+    }
+    bool ccTouchBegan(Touch *touch, Event *)
+    {
+        Vec2 p = convertTouchToNodeSpace(touch);
         for (auto it = items.rbegin(); it != items.rend(); ++it)
         {
-            if (it->node->getBoundingBox().containsPoint(p))
+            if (it->node->boundingBox().containsPoint(touch->getLocation()))
             {
                 dragging = it->node;
                 dragOffset = dragging->getPosition() - p;
@@ -694,11 +703,11 @@ public:
         }
         return false;
     }
-    void touchMoved(Touch *touch, Event *)
+    void ccTouchMoved(Touch *touch, Event *)
     {
-        if (dragging) dragging->setPosition(convertToNodeSpace(touch->getLocation()) + dragOffset);
+        if (dragging) dragging->setPosition(convertTouchToNodeSpace(touch) + dragOffset);
     }
-    void touchEnded(Touch *, Event *) { dragging = nullptr; }
+    void ccTouchEnded(Touch *, Event *) { dragging = nullptr; }
     CREATE_FUNC(CustomHudEditor);
 };
 
