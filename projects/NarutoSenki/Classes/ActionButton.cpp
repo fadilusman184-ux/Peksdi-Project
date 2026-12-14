@@ -48,7 +48,27 @@ void ActionButton::setHudPositionScale(const Vec2 &position, float scale)
         node->setScale(node->getScale() * ratio);
     };
     moveOriginOverlay(markSprite, position);
-    moveOriginOverlay(ougismarkSprite, position);
+
+    // Ougis blue overlay (skill 4/5) uses a different atlas-frame size from
+    // the actual skill icon. Scaling it by the button scale ratio alone makes
+    // its visible circle remain oversized. Fit it to the ActionButton's
+    // rendered bounds, then apply the same custom scale as the skill itself.
+    if (ougismarkSprite)
+    {
+        ougismarkSprite->setPosition(position);
+        const CCSize buttonSize = getContentSize();
+        const CCSize overlaySize = ougismarkSprite->getContentSize();
+        if (overlaySize.width > 0.0f && overlaySize.height > 0.0f)
+        {
+            ougismarkSprite->setScaleX(buttonSize.width * scale / overlaySize.width);
+            ougismarkSprite->setScaleY(buttonSize.height * scale / overlaySize.height);
+        }
+        else
+        {
+            ougismarkSprite->setScale(scale);
+        }
+    }
+
     moveOriginOverlay(clipper, position);
     moveOriginOverlay(proressblinkMask, position);
 
