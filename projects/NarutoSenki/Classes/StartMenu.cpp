@@ -643,7 +643,9 @@ public:
         if (!sprite) return;
         sprite->setScale(baseScale);
         // ActionButton positions are lower-left origins; joystick position is center.
-        sprite->setAnchorPoint(key == "joystick" ? Vec2(0.5f, 0.5f) : Vec2(0.0f, 0.0f));
+        // Match JoyStick::init() in gameplay: its anchor point is bottom-left (0,0).
+        // A centered preview anchor offset the saved joystick position in gameplay.
+        sprite->setAnchorPoint(Vec2(0.0f, 0.0f));
         sprite->setPosition(Vec2(ratio.x * winSize.width, ratio.y * winSize.height));
         if (key == "joystick")
         {
