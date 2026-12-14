@@ -34,8 +34,10 @@ void JoyStick::onExit()
 
 bool JoyStick::ccTouchBegan(Touch *touch, Event *event)
 {
-    // Touch the joystick wherever the user placed it in Custom HUDR.
-    return getRect().containsPoint(convertTouchToNodeSpace(touch));
+    // Cocos2d-x 2.2.6: JoyStick has no getRect(), so use its local bounds.
+    CCSize size = getContentSize();
+    CCRect touchRect = CCRect(0, 0, size.width, size.height);
+    return touchRect.containsPoint(convertTouchToNodeSpace(touch));
 }
 
 void JoyStick::ccTouchMoved(Touch *touch, Event *event)
