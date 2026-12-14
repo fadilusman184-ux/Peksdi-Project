@@ -533,123 +533,172 @@ void StartMenu::onMenuButtonClicked(MenuButton *button)
 }
 
 
-// Lightweight HUD preview/editor used from the Network options panel.
+// Draggable Custom HUDR editor. Preview icons are representative; live skill frames
+// and cooldown/level overlays remain owned by ActionButton during gameplay.
 class CustomHudEditor : public Layer
 {
 public:
     std::function<void(bool)> onClose;
-    bool gearMode = false;
-    float skillScale = 1.0f;
-    float gearScale = 1.0f;
+    enum EditMode { SkillMode = 0, ActiveGearMode = 1, ControlMode = 2 };
+    struct HudPreviewItem { Node *node; std::string key; EditMode mode; std::string frame; Vec2 defaultRatio; };
+    std::vector<HudPreviewItem> items;
+    EditMode mode = SkillMode;
+    Node *dragging = nullptr;
+    Vec2 dragOffset;
     CCLabelTTF *scaleLabel = nullptr;
-    vector<Sprite *> previewNodes;
+    float skillScale = 1.0f, activeGearScale = 1.0f, controlScale = 1.0f;
+    EventListenerTouchOneByOne *touchListener = nullptr;
 
     bool init()
     {
         if (!Layer::init()) return false;
         addSprites("UI.plist");
+        addSprites("Gears.plist");
         auto shade = LayerColor::create(ccc4(0, 0, 0, 220), winSize.width, winSize.height);
         addChild(shade, 0);
-        auto title = CCLabelTTF::create("CUSTOM HUDR", FONT_NAME, 26);
-        title->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.90f));
-        addChild(title, 2);
-        auto subtitle = CCLabelTTF::create("NARUTO SKILL / GEAR PREVIEW", FONT_NAME, 14);
-        subtitle->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.83f));
-        addChild(subtitle, 2);
 
-        // Representative Naruto skill buttons and gear controls in the preview.
+        // Keep Save / Reset / Cancel on the top edge; no title or subtitle.
+        auto save = CCMenuItemLabel::create(CCLabelTTF::create("SAVE", FONT_NAME, 18), this, menu_selector(CustomHudEditor::onSave));
+        auto reset = CCMenuItemLabel::create(CCLabelTTF::create("RESET HUD", FONT_NAME, 18), this, menu_selector(CustomHudEditor::onReset));
+        auto cancel = CCMenuItemLabel::create(CCLabelTTF::create("CANCEL", FONT_NAME, 18), this, menu_selector(CustomHudEditor::onCancel));
+        auto topMenu = Menu::create(save, reset, cancel, nullptr);
+        topMenu->alignItemsHorizontallyWithPadding(24.0f);
+        topMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.92f));
+        addChild(topMenu, 10);
+
+        auto skill = CCMenuItemLabel::create(CCLabelTTF::create("SKILL", FONT_NAME, 17), this, menu_selector(CustomHudEditor::onSkillMode));
+        auto gear = CCMenuItemLabel::create(CCLabelTTF::create("ACTIVE GEAR", FONT_NAME, 17), this, menu_selector(CustomHudEditor::onGearMode));
+        auto controls = CCMenuItemLabel::create(CCLabelTTF::create("CONTROL", FONT_NAME, 17), this, menu_selector(CustomHudEditor::onControlMode));
+        auto modes = Menu::create(skill, gear, controls, nullptr);
+        modes->alignItemsHorizontallyWithPadding(22.0f);
+        modes->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.82f));
+        addChild(modes, 10);
+
+        auto minus = CCMenuItemLabel::create(CCLabelTTF::create("-", FONT_NAME, 30), this, menu_selector(CustomHudEditor::onMinus));
+        auto plus = CCMenuItemLabel::create(CCLabelTTF::create("+", FONT_NAME, 30), this, menu_selector(CustomHudEditor::onPlus));
+        scaleLabel = CCLabelTTF::create("Skill 100%", FONT_NAME, 17);
+        auto value = CCMenuItemLabel::create(scaleLabel);
+        auto scaleMenu = Menu::create(minus, value, plus, nullptr);
+        scaleMenu->alignItemsHorizontallyWithPadding(25.0f);
+        scaleMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.72f));
+        addChild(scaleMenu, 10);
+
+        // Layout mirrors the Android match HUD: left joystick + ramen, right skill row.
+        addPreview("joystick", "JoyStickBg.png", ControlMode, Vec2(0.10f, 0.17f), 0.60f);
+        addPreview("ramen", "item1.png", ControlMode, Vec2(0.045f, 0.43f), 0.62f);
+        addPreview("attack", "n_attack.png", ControlMode, Vec2(0.94f, 0.14f), 0.62f);
         const char *skillFrames[] = {"Naruto_skill1.png", "Naruto_skill2.png", "Naruto_skill3.png", "Naruto_skill4.png", "Naruto_skill5.png"};
         for (int i = 0; i < 5; ++i)
+            addPreview(format("skill{}", i + 1), skillFrames[i], SkillMode, Vec2(0.68f + i * 0.065f, 0.16f), 0.68f);
+        // Icon-only active gear samples: deliberately omit gearbg round item slots.
+        addPreview("activegear1", "gear_00.png", ActiveGearMode, Vec2(0.82f, 0.91f), 0.70f);
+        addPreview("activegear2", "gear_03.png", ActiveGearMode, Vec2(0.89f, 0.91f), 0.70f);
+        addPreview("activegear3", "gear_06.png", ActiveGearMode, Vec2(0.96f, 0.91f), 0.70f);
+
+        skillScale = clampScale(UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f));
+        activeGearScale = clampScale(UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f));
+        controlScale = clampScale(UserDefault::sharedUserDefault()->getFloatForKey("hudControlScale", 1.0f));
+        for (auto &it : items)
         {
-            auto sprite = Sprite::createWithSpriteFrameName(skillFrames[i]);
-            if (!sprite) sprite = Sprite::createWithSpriteFrameName("item1.png");
-            if (sprite)
-            {
-                sprite->setPosition(Vec2(winSize.width * 0.62f + i * (winSize.width * 0.065f), winSize.height * 0.28f));
-                addChild(sprite, 2);
-                previewNodes.push_back(sprite);
-            }
+            float x = UserDefault::sharedUserDefault()->getFloatForKey((it.key + "X").c_str(), -1.0f);
+            float y = UserDefault::sharedUserDefault()->getFloatForKey((it.key + "Y").c_str(), -1.0f);
+            Vec2 ratio = (x >= 0.0f && y >= 0.0f) ? Vec2(x, y) : it.defaultRatio;
+            it.node->setPosition(Vec2(ratio.x * winSize.width, ratio.y * winSize.height));
         }
-        for (int i = 0; i < 3; ++i)
-        {
-            auto sprite = Sprite::createWithSpriteFrameName("gearbg.png");
-            if (sprite)
-            {
-                sprite->setPosition(Vec2(winSize.width * 0.25f + i * (winSize.width * 0.09f), winSize.height * 0.28f));
-                addChild(sprite, 2);
-                previewNodes.push_back(sprite);
-            }
-        }
+        updateScales();
 
-        auto skillLabel = CCLabelTTF::create("SKILL", FONT_NAME, 18);
-        auto skillItem = CCMenuItemLabel::create(skillLabel, this, menu_selector(CustomHudEditor::onSkillMode));
-        auto gearLabel = CCLabelTTF::create("GEAR", FONT_NAME, 18);
-        auto gearItem = CCMenuItemLabel::create(gearLabel, this, menu_selector(CustomHudEditor::onGearMode));
-        auto modeMenu = Menu::create(skillItem, gearItem, nullptr);
-        modeMenu->alignItemsHorizontallyWithPadding(35.0f);
-        modeMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.68f));
-        addChild(modeMenu, 4);
-
-        auto minusLabel = CCLabelTTF::create("-", FONT_NAME, 34);
-        auto minusItem = CCMenuItemLabel::create(minusLabel, this, menu_selector(CustomHudEditor::onMinus));
-        auto plusLabel = CCLabelTTF::create("+", FONT_NAME, 34);
-        auto plusItem = CCMenuItemLabel::create(plusLabel, this, menu_selector(CustomHudEditor::onPlus));
-        scaleLabel = CCLabelTTF::create("Skill 100%", FONT_NAME, 18);
-        auto valueItem = CCMenuItemLabel::create(scaleLabel);
-        auto scaleMenu = Menu::create(minusItem, valueItem, plusItem, nullptr);
-        scaleMenu->alignItemsHorizontallyWithPadding(30.0f);
-        scaleMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.55f));
-        addChild(scaleMenu, 4);
-
-        auto save = CCMenuItemLabel::create(CCLabelTTF::create("SAVE", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onSave));
-        auto reset = CCMenuItemLabel::create(CCLabelTTF::create("RESET HUD", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onReset));
-        auto cancel = CCMenuItemLabel::create(CCLabelTTF::create("CANCEL", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onCancel));
-        auto bottom = Menu::create(save, reset, cancel, nullptr);
-        bottom->alignItemsHorizontallyWithPadding(30.0f);
-        bottom->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.12f));
-        addChild(bottom, 4);
-
-        skillScale = UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f);
-        gearScale = UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f);
-        skillScale = MIN(10.0f, MAX(0.1f, skillScale));
-        gearScale = MIN(10.0f, MAX(0.1f, gearScale));
-        updatePreview();
+        touchListener = EventListenerTouchOneByOne::create();
+        touchListener->setSwallowTouches(true);
+        touchListener->onTouchBegan = CC_CALLBACK_2(CustomHudEditor::touchBegan, this);
+        touchListener->onTouchMoved = CC_CALLBACK_2(CustomHudEditor::touchMoved, this);
+        touchListener->onTouchEnded = CC_CALLBACK_2(CustomHudEditor::touchEnded, this);
+        _eventDispatcher->addEventListenerWithSceneGraphPriority(touchListener, this);
         return true;
     }
 
-    void onSkillMode(Ref *) { gearMode = false; updatePreview(); }
-    void onGearMode(Ref *) { gearMode = true; updatePreview(); }
+    float clampScale(float v) { return MIN(10.0f, MAX(0.1f, v)); }
+    void addPreview(const std::string &key, const char *frame, EditMode itemMode, Vec2 ratio, float baseScale)
+    {
+        auto sprite = Sprite::createWithSpriteFrameName(frame);
+        if (!sprite) return;
+        sprite->setScale(baseScale);
+        sprite->setPosition(Vec2(ratio.x * winSize.width, ratio.y * winSize.height));
+        addChild(sprite, 3);
+        items.push_back({sprite, key, itemMode, frame, ratio});
+    }
+    void onSkillMode(Ref *) { mode = SkillMode; updateScales(); }
+    void onGearMode(Ref *) { mode = ActiveGearMode; updateScales(); }
+    void onControlMode(Ref *) { mode = ControlMode; updateScales(); }
     void onMinus(Ref *) { changeScale(-0.1f); }
     void onPlus(Ref *) { changeScale(0.1f); }
-    void onSave(Ref *) { if (onClose) onClose(true); }
+    void onSave(Ref *)
+    {
+        auto ud = UserDefault::sharedUserDefault();
+        ud->setFloatForKey("hudSkillScale", skillScale);
+        ud->setFloatForKey("hudActiveGearScale", activeGearScale);
+        ud->setFloatForKey("hudControlScale", controlScale);
+        for (auto &it : items)
+        {
+            Vec2 pos = it.node->getPosition();
+            ud->setFloatForKey((it.key + "X").c_str(), pos.x / winSize.width);
+            ud->setFloatForKey((it.key + "Y").c_str(), pos.y / winSize.height);
+        }
+        ud->flush();
+        if (onClose) onClose(true);
+    }
     void onCancel(Ref *) { if (onClose) onClose(false); }
     void onReset(Ref *)
     {
-        skillScale = 1.0f;
-        gearScale = 1.0f;
-        updatePreview();
-        UserDefault::sharedUserDefault()->setFloatForKey("hudSkillScale", skillScale);
-        UserDefault::sharedUserDefault()->setFloatForKey("hudGearScale", gearScale);
-        UserDefault::sharedUserDefault()->flush();
+        skillScale = activeGearScale = controlScale = 1.0f;
+        auto ud = UserDefault::sharedUserDefault();
+        ud->setFloatForKey("hudSkillScale", skillScale);
+        ud->setFloatForKey("hudActiveGearScale", activeGearScale);
+        ud->setFloatForKey("hudControlScale", controlScale);
+        for (auto &it : items)
+        {
+            it.node->setPosition(Vec2(it.defaultRatio.x * winSize.width, it.defaultRatio.y * winSize.height));
+            ud->setFloatForKey((it.key + "X").c_str(), it.defaultRatio.x);
+            ud->setFloatForKey((it.key + "Y").c_str(), it.defaultRatio.y);
+        }
+        ud->flush();
+        updateScales();
     }
-
     void changeScale(float delta)
     {
-        float &scale = gearMode ? gearScale : skillScale;
-        scale = MIN(10.0f, MAX(0.1f, scale + delta)); // range 10% to 1000%
-        updatePreview();
+        float *v = mode == SkillMode ? &skillScale : (mode == ActiveGearMode ? &activeGearScale : &controlScale);
+        *v = clampScale(*v + delta);
+        updateScales();
     }
-
-    void updatePreview()
+    void updateScales()
     {
-        if (scaleLabel) scaleLabel->setString(format("{} {}%", gearMode ? "Gear" : "Skill", (int)roundf((gearMode ? gearScale : skillScale) * 100.0f)).c_str());
-        for (size_t i = 0; i < previewNodes.size(); ++i)
+        float v = mode == SkillMode ? skillScale : (mode == ActiveGearMode ? activeGearScale : controlScale);
+        if (scaleLabel) scaleLabel->setString(format("{} {}%", mode == SkillMode ? "Skill" : (mode == ActiveGearMode ? "Active Gear" : "Control"), (int)roundf(v * 100.0f)).c_str());
+        for (auto &it : items)
         {
-            const bool isGear = i >= 5;
-            previewNodes[i]->setScale(isGear ? gearScale : skillScale);
+            float categoryScale = it.mode == SkillMode ? skillScale : (it.mode == ActiveGearMode ? activeGearScale : controlScale);
+            float base = it.mode == ActiveGearMode ? 0.70f : (it.mode == ControlMode ? (it.key == "joystick" ? 0.60f : 0.62f) : 0.68f);
+            it.node->setScale(base * categoryScale);
         }
     }
-
+    bool touchBegan(Touch *touch, Event *)
+    {
+        Vec2 p = convertToNodeSpace(touch->getLocation());
+        for (auto it = items.rbegin(); it != items.rend(); ++it)
+        {
+            if (it->node->getBoundingBox().containsPoint(p))
+            {
+                dragging = it->node;
+                dragOffset = dragging->getPosition() - p;
+                return true;
+            }
+        }
+        return false;
+    }
+    void touchMoved(Touch *touch, Event *)
+    {
+        if (dragging) dragging->setPosition(convertToNodeSpace(touch->getLocation()) + dragOffset);
+    }
+    void touchEnded(Touch *, Event *) { dragging = nullptr; }
     CREATE_FUNC(CustomHudEditor);
 };
 
@@ -766,7 +815,8 @@ void StartMenu::closeCustomHudEditor(bool saveChanges)
     if (saveChanges)
     {
         UserDefault::sharedUserDefault()->setFloatForKey("hudSkillScale", editor->skillScale);
-        UserDefault::sharedUserDefault()->setFloatForKey("hudGearScale", editor->gearScale);
+        UserDefault::sharedUserDefault()->setFloatForKey("hudActiveGearScale", editor->activeGearScale);
+        UserDefault::sharedUserDefault()->setFloatForKey("hudControlScale", editor->controlScale);
         UserDefault::sharedUserDefault()->flush();
     }
     customHudLayer->removeFromParent();

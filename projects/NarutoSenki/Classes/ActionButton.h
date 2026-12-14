@@ -52,6 +52,7 @@ public:
 	void unLock();
 	void clearOugisMark();
 	void setGearType(GearType type);
+	void setHudPositionScale(const Vec2 &position, float scale);
 
 	PROP_PTR(Action, _freezeAction, FreezeAction);
 	PROP(HudLayer *, _delegate, Delegate);

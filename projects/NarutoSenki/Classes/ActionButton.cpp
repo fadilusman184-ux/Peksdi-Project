@@ -28,6 +28,36 @@ ActionButton::ActionButton()
 	gearSign = nullptr;
 }
 
+// Keep external cooldown/mask/level overlays aligned with the movable and
+// resizable ActionButton. These overlays are children of HudLayer, not this node.
+void ActionButton::setHudPositionScale(const Vec2 &position, float scale)
+{
+    float oldScale = getScale();
+    if (oldScale <= 0.0001f) oldScale = 1.0f;
+    float ratio = scale / oldScale;
+    setPosition(position);
+    setScale(scale);
+
+    auto moveScaleNode = [&](Node *node, const Vec2 &pos)
+    {
+        if (!node) return;
+        node->setPosition(pos);
+        node->setScale(node->getScale() * ratio);
+    };
+    moveScaleNode(markSprite, position);
+    moveScaleNode(ougismarkSprite, position);
+    moveScaleNode(clipper, position);
+    moveScaleNode(proressblinkMask, position);
+    if (progressPointSprite) moveScaleNode(progressPointSprite, position);
+    if (gearSign) moveScaleNode(gearSign, Vec2(position.x + getContentSize().width * scale * 0.5f,
+                                                position.y + getContentSize().height * scale * 0.5f));
+    Vec2 center(position.x + getContentSize().width * scale * 0.5f,
+                position.y + getContentSize().height * scale * 0.5f);
+    if (cdLabel) moveScaleNode(cdLabel, center);
+    if (lockLabel1) moveScaleNode(lockLabel1, center);
+    if (lockLabel2) moveScaleNode(lockLabel2, center);
+}
+
 bool ActionButton::init(const string &szImage)
 {
 	RETURN_FALSE_IF(!Sprite::init());
@@ -225,14 +255,13 @@ void ActionButton::beganAnimation(bool isLock)
 			cdLabel = CCLabelBMFont::create(to_cstr(getCD() / 1000), Fonts::Default);
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_LINUX || CC_TARGET_PLATFORM == CC_PLATFORM_WIN32 || CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
-			cdLabel->setScale(0.3f);
-			cdLabel->setPosition(Vec2(getPositionX() + getContentSize().width * getScale() / 2,
-									  getPositionY() + getContentSize().height * getScale() / 2));
+            const float cdBaseScale = 0.3f;
 #else
-			cdLabel->setScale(0.4f);
-			cdLabel->setPosition(Vec2(getPositionX() + getContentSize().width / 2,
-									  getPositionY() + getContentSize().height / 2));
+            const float cdBaseScale = 0.4f;
 #endif
+            cdLabel->setScale(cdBaseScale * getScale());
+            cdLabel->setPosition(Vec2(getPositionX() + getContentSize().width * getScale() / 2,
+                                      getPositionY() + getContentSize().height * getScale() / 2));
 
 			_delegate->addChild(cdLabel, 200);
 		}
@@ -327,15 +356,15 @@ void ActionButton::setOugisMark()
 	}
 
 #if (CC_TARGET_PLATFORM == CC_PLATFORM_LINUX || CC_TARGET_PLATFORM == CC_PLATFORM_WIN32 || CC_TARGET_PLATFORM == CC_PLATFORM_MAC)
-	ougismarkSprite->setScale(DESKTOP_UI_SCALE);
+	ougismarkSprite->setScale(DESKTOP_UI_SCALE * getScale());
 
-	lockLabel1->setScale(0.3f);
+	lockLabel1->setScale(0.3f * getScale());
 	lockLabel1->setPosition(Vec2(getPositionX() + getContentSize().width * getScale() / 2,
 								 getPositionY() + getContentSize().height * getScale() / 2));
 #else
-	lockLabel1->setScale(0.4f);
-	lockLabel1->setPosition(Vec2(getPositionX() + getContentSize().width / 2,
-								 getPositionY() + getContentSize().height / 2));
+    lockLabel1->setScale(0.4f * getScale());
+    lockLabel1->setPosition(Vec2(getPositionX() + getContentSize().width * getScale() / 2,
+                                getPositionY() + getContentSize().height * getScale() / 2));
 #endif
 	_delegate->addChild(lockLabel1, 200);
 }

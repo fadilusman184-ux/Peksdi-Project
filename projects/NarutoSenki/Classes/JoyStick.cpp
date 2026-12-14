@@ -34,13 +34,8 @@ void JoyStick::onExit()
 
 bool JoyStick::ccTouchBegan(Touch *touch, Event *event)
 {
-	Vec2 curPoint = touch->getLocation();
-	if (curPoint.x > winSize.width / 2 || curPoint.y > winSize.height / 2)
-	{
-		return false;
-	}
-
-	return true;
+    // Touch the joystick wherever the user placed it in Custom HUDR.
+    return getRect().containsPoint(convertTouchToNodeSpace(touch));
 }
 
 void JoyStick::ccTouchMoved(Touch *touch, Event *event)
@@ -62,11 +57,12 @@ void JoyStick::ccTouchEnded(Touch *touch, Event *event)
 
 void JoyStick::updateDirectionForTouchLocation(Touch *touch)
 {
-	Vec2 startPoint = Vec2(32 + getContentSize().width / 2,
-						   32 + getContentSize().height / 2);
-	Vec2 curPoint = touch->getLocation();
-	Vec2 sp = curPoint - startPoint;
-	float distance = sp.getLength();
+    Vec2 startPoint = convertToWorldSpace(Vec2(getContentSize().width / 2,
+                                               getContentSize().height / 2));
+    Vec2 curPoint = touch->getLocation();
+    Vec2 sp = curPoint - startPoint;
+    float scale = MAX(0.01f, getScale());
+    float distance = sp.getLength() / scale;
 	float radians = sp.getAngle();
 	float degrees = -1 * CC_RADIANS_TO_DEGREES(radians);
 

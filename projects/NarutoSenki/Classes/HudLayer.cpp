@@ -1,6 +1,23 @@
 #include "Core/Hero.hpp"
 #include "GameLayer.h"
 #include "HudLayer.h"
+
+// Custom HUDR stores positions as normalized screen coordinates so settings
+// survive aspect/resolution changes. Missing values leave stock positions intact.
+static Vec2 loadCustomHudPosition(const char *key, const Vec2 &fallback)
+{
+    auto ud = UserDefault::sharedUserDefault();
+    std::string xKey = std::string(key) + "X";
+    std::string yKey = std::string(key) + "Y";
+    float x = ud->getFloatForKey(xKey.c_str(), -1.0f);
+    float y = ud->getFloatForKey(yKey.c_str(), -1.0f);
+    if (x < 0.0f || y < 0.0f) return fallback;
+    return Vec2(x * winSize.width, y * winSize.height);
+}
+static float customHudScale(const char *key)
+{
+    return MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey(key, 1.0f)));
+}
 #include "MyUtils/CCShake.h"
 
 MiniIcon::MiniIcon()
@@ -490,18 +507,6 @@ void HudLayer::initHeroInterface()
 	item2Button->setPosition(Vec2(winWidth - 44, 8 + nAttackButton->getContentSize().height + 8));
 #endif
 
-	// Apply saved Custom HUDR scale multipliers without altering default positions.
-	const float customSkillScale = MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f)));
-	const float customGearScale = MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f)));
-	if (nAttackButton) nAttackButton->setScale(nAttackButton->getScale() * customSkillScale);
-	if (skill1Button) skill1Button->setScale(skill1Button->getScale() * customSkillScale);
-	if (skill2Button) skill2Button->setScale(skill2Button->getScale() * customSkillScale);
-	if (skill3Button) skill3Button->setScale(skill3Button->getScale() * customSkillScale);
-	if (skill4Button) skill4Button->setScale(skill4Button->getScale() * customSkillScale);
-	if (skill5Button) skill5Button->setScale(skill5Button->getScale() * customSkillScale);
-	if (item2Button) item2Button->setScale(item2Button->getScale() * customGearScale);
-	if (item3Button) item3Button->setScale(item3Button->getScale() * customGearScale);
-	if (item4Button) item4Button->setScale(item4Button->getScale() * customGearScale);
 
 	// Set mask
 	skill1Button->setMarkSprite("skill_freeze.png");
@@ -515,8 +520,33 @@ void HudLayer::initHeroInterface()
 	item3Button->setMarkSprite("skill_freeze.png");
 	item4Button->setMarkSprite("skill_freeze.png");
 
+    // Create active gear slots. Custom HUDR edits their icon-bearing slots,
+    // while its preview intentionally omits the circular gearbg backgrounds.
 	// init gear
 	updateGears();
+
+    const float skillScale = customHudScale("hudSkillScale");
+    const float activeGearScale = customHudScale("hudActiveGearScale");
+    const float controlScale = customHudScale("hudControlScale");
+    auto applyButton = [&](ActionButton *button, const char *key, float multiplier)
+    {
+        if (!button) return;
+        Vec2 pos = loadCustomHudPosition(key, button->getPosition());
+        button->setHudPositionScale(pos, button->getScale() * multiplier);
+    };
+    applyButton(nAttackButton, "attack", controlScale);
+    applyButton(skill1Button, "skill1", skillScale);
+    applyButton(skill2Button, "skill2", skillScale);
+    applyButton(skill3Button, "skill3", skillScale);
+    applyButton(skill4Button, "skill4", skillScale);
+    applyButton(skill5Button, "skill5", skillScale);
+    applyButton(item1Button, "ramen", controlScale);
+    if (_joyStick)
+    {
+        Vec2 joystickPos = loadCustomHudPosition("joystick", _joyStick->getPosition());
+        _joyStick->setPosition(joystickPos);
+        _joyStick->setScale(controlScale);
+    }
 	miniLayer = Layer::create();
 	miniLayer->setAnchorPoint(Vec2(0, 0));
 	// Fine-adjust all minimap player, enemy, and tower markers slightly to the right.
@@ -615,7 +645,7 @@ void HudLayer::updateGears()
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
 		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
+		gear1Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
 		// Keep the full gear row safely inside the right edge of the screen.
 		// Move the row 2 px upward from its previous position.
 		const float gearWidth = gear1Button->getContentSize().width * gear1Button->getScaleX();
@@ -633,7 +663,7 @@ void HudLayer::updateGears()
 		addChild(gear1Button, 200);
 
 		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
+		gear2Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
 		gear2Button->setPosition(Vec2(gearCenterX + gearSpacing, gearCenterY));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
@@ -644,7 +674,7 @@ void HudLayer::updateGears()
 		addChild(gear2Button, 200);
 
 		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
+		gear3Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
 		gear3Button->setPosition(Vec2(gearCenterX + gearSpacing * 2.0f, gearCenterY));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);
@@ -652,9 +682,20 @@ void HudLayer::updateGears()
 
 		gear3Button->setABType(GearBtn);
 		gear3Button->setMarkSprite("gear_freeze.png");
-		addChild(gear3Button, 200);
+        addChild(gear3Button, 200);
 
-		return;
+        const float activeGearScale = customHudScale("hudActiveGearScale");
+        auto applyGearHud = [&](ActionButton *button, const char *key)
+        {
+            if (!button) return;
+            Vec2 pos = loadCustomHudPosition(key, button->getPosition());
+            button->setHudPositionScale(pos, 0.5f * activeGearScale);
+        };
+        applyGearHud(gear1Button, "activegear1");
+        applyGearHud(gear2Button, "activegear2");
+        applyGearHud(gear3Button, "activegear3");
+
+        return;
 	}
 
 	int i = 0;
