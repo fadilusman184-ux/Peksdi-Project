@@ -34,28 +34,44 @@ void ActionButton::setHudPositionScale(const Vec2 &position, float scale)
 {
     float oldScale = getScale();
     if (oldScale <= 0.0001f) oldScale = 1.0f;
-    float ratio = scale / oldScale;
+    const float ratio = scale / oldScale;
     setPosition(position);
     setScale(scale);
 
-    auto moveScaleNode = [&](Node *node, const Vec2 &pos)
+    // These overlays are separate children of HudLayer. Match the base
+    // ActionButton's origin and scale so cooldown/masks/level indicators do
+    // not drift when the HUD editor changes position or size.
+    auto moveOriginOverlay = [&](Node *node, const Vec2 &pos)
     {
         if (!node) return;
         node->setPosition(pos);
         node->setScale(node->getScale() * ratio);
     };
-    moveScaleNode(markSprite, position);
-    moveScaleNode(ougismarkSprite, position);
-    moveScaleNode(clipper, position);
-    moveScaleNode(proressblinkMask, position);
-    if (progressPointSprite) moveScaleNode(progressPointSprite, position);
-    if (gearSign) moveScaleNode(gearSign, Vec2(position.x + getContentSize().width * scale * 0.5f,
-                                                position.y + getContentSize().height * scale * 0.5f));
-    Vec2 center(position.x + getContentSize().width * scale * 0.5f,
-                position.y + getContentSize().height * scale * 0.5f);
-    if (cdLabel) moveScaleNode(cdLabel, center);
-    if (lockLabel1) moveScaleNode(lockLabel1, center);
-    if (lockLabel2) moveScaleNode(lockLabel2, center);
+    moveOriginOverlay(markSprite, position);
+    moveOriginOverlay(ougismarkSprite, position);
+    moveOriginOverlay(clipper, position);
+    moveOriginOverlay(proressblinkMask, position);
+
+    if (progressPointSprite)
+        moveOriginOverlay(progressPointSprite, Vec2(position.x + (_abType == OUGIS2 ? 1.0f : 0.0f), position.y));
+
+    const Vec2 center(position.x + getContentSize().width * scale * 0.5f,
+                      position.y + getContentSize().height * scale * 0.5f);
+    auto moveCenteredLabel = [&](Node *node)
+    {
+        if (!node) return;
+        node->setPosition(center);
+        node->setScale(node->getScale() * ratio);
+    };
+    moveCenteredLabel(cdLabel);
+    moveCenteredLabel(lockLabel1);
+    moveCenteredLabel(lockLabel2);
+
+    if (gearSign)
+    {
+        gearSign->setPosition(center);
+        gearSign->setScale(gearSign->getScale() * ratio);
+    }
 }
 
 bool ActionButton::init(const string &szImage)

@@ -645,7 +645,7 @@ void HudLayer::updateGears()
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
 		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
+		gear1Button->setScale(0.5f);
 		// Keep the full gear row safely inside the right edge of the screen.
 		// Move the row 2 px upward from its previous position.
 		const float gearWidth = gear1Button->getContentSize().width * gear1Button->getScaleX();
@@ -663,7 +663,7 @@ void HudLayer::updateGears()
 		addChild(gear1Button, 200);
 
 		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
+		gear2Button->setScale(0.5f);
 		gear2Button->setPosition(Vec2(gearCenterX + gearSpacing, gearCenterY));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
@@ -674,7 +674,7 @@ void HudLayer::updateGears()
 		addChild(gear2Button, 200);
 
 		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f))));
+		gear3Button->setScale(0.5f);
 		gear3Button->setPosition(Vec2(gearCenterX + gearSpacing * 2.0f, gearCenterY));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);
@@ -684,16 +684,19 @@ void HudLayer::updateGears()
 		gear3Button->setMarkSprite("gear_freeze.png");
         addChild(gear3Button, 200);
 
+        // Custom HUDR applies to the three active-gear skill buttons (log,
+        // blue Japanese skill, kunai: item2/item3/item4). Do NOT move or scale
+        // the gearbg equipment selector buttons near the K/D/A panel.
         const float activeGearScale = customHudScale("hudActiveGearScale");
-        auto applyGearHud = [&](ActionButton *button, const char *key)
+        auto applyActiveGearHud = [&](ActionButton *button, const char *key)
         {
             if (!button) return;
             Vec2 pos = loadCustomHudPosition(key, button->getPosition());
-            button->setHudPositionScale(pos, 0.5f * activeGearScale);
+            button->setHudPositionScale(pos, button->getScale() * activeGearScale);
         };
-        applyGearHud(gear1Button, "activegear1");
-        applyGearHud(gear2Button, "activegear2");
-        applyGearHud(gear3Button, "activegear3");
+        applyActiveGearHud(item2Button, "activegear1");
+        applyActiveGearHud(item3Button, "activegear2");
+        applyActiveGearHud(item4Button, "activegear3");
 
         return;
 	}

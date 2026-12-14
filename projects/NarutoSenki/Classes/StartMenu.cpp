@@ -583,17 +583,43 @@ public:
         scaleMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.72f));
         addChild(scaleMenu, 10);
 
-        // Layout mirrors the Android match HUD: left joystick + ramen, right skill row.
-        addPreview("joystick", "JoyStickBg.png", ControlMode, Vec2(0.10f, 0.17f), 0.60f);
-        addPreview("ramen", "item1.png", ControlMode, Vec2(0.045f, 0.43f), 0.62f);
-        addPreview("attack", "n_attack.png", ControlMode, Vec2(0.94f, 0.14f), 0.62f);
+        // Match the Android gameplay HUD's exact default coordinates on its
+        // 570x320 design canvas. ActionButton nodes use bottom-left anchors;
+        // JoyStick uses a centered anchor. Preview scale 100% == live scale 1.
+        auto frameSize = [&](const char *frame) -> Size {
+            auto sprite = Sprite::createWithSpriteFrameName(frame);
+            return sprite ? sprite->getContentSize() : Size(0, 0);
+        };
+        const float W = winSize.width, H = winSize.height;
+        const float sx = W / 570.0f, sy = H / 320.0f;
         const char *skillFrames[] = {"Naruto_skill1.png", "Naruto_skill2.png", "Naruto_skill3.png", "Naruto_skill4.png", "Naruto_skill5.png"};
-        for (int i = 0; i < 5; ++i)
-            addPreview(format("skill{}", i + 1), skillFrames[i], SkillMode, Vec2(0.68f + i * 0.065f, 0.16f), 0.68f);
-        // Icon-only active gear samples: deliberately omit gearbg round item slots.
-        addPreview("activegear1", "gear_00.png", ActiveGearMode, Vec2(0.82f, 0.91f), 0.70f);
-        addPreview("activegear2", "gear_03.png", ActiveGearMode, Vec2(0.89f, 0.91f), 0.70f);
-        addPreview("activegear3", "gear_06.png", ActiveGearMode, Vec2(0.96f, 0.91f), 0.70f);
+        Size nAttackSize = frameSize("n_attack.png");
+        Size s1 = frameSize(skillFrames[0]), s2 = frameSize(skillFrames[1]);
+        Size s3 = frameSize(skillFrames[2]), s4 = frameSize(skillFrames[3]), s5 = frameSize(skillFrames[4]);
+        Vec2 attackPos(W - 60.0f, 8.0f);
+        Vec2 skill1Pos(W - s1.width - 64.0f, 2.0f);
+        Vec2 skill2Pos(W - 95.0f, 50.0f);
+        Vec2 skill3Pos(W - 44.0f, 8.0f + nAttackSize.height + 8.0f);
+        Vec2 skill4Pos(skill1Pos.x - s4.width - 8.0f, 2.0f);
+        Vec2 skill5Pos(skill4Pos.x - s5.width - 8.0f, 2.0f);
+        Vec2 ramenPos(8.0f, skill3Pos.y + s3.height);
+        Vec2 activeGear1Pos(W - 44.0f, skill3Pos.y + s3.height + 8.0f); // item2/log
+        Vec2 activeGear2Pos(skill5Pos.x - s5.width - 8.0f, 2.0f);      // item3/blue skill
+        Vec2 activeGear3Pos(skill2Pos.x - s2.width - 8.0f, skill2Pos.y); // item4/kunai
+
+        addPreview("joystick", "JoyStickBg.png", ControlMode, Vec2(28.0f * sx / W, 16.0f * sy / H), 1.0f);
+        addPreview("ramen", "item1.png", ControlMode, Vec2(ramenPos.x / W, ramenPos.y / H), 1.0f);
+        addPreview("attack", "n_attack.png", ControlMode, Vec2(attackPos.x / W, attackPos.y / H), 1.0f);
+        addPreview("skill1", skillFrames[0], SkillMode, Vec2(skill1Pos.x / W, skill1Pos.y / H), 1.0f);
+        addPreview("skill2", skillFrames[1], SkillMode, Vec2(skill2Pos.x / W, skill2Pos.y / H), 1.0f);
+        addPreview("skill3", skillFrames[2], SkillMode, Vec2(skill3Pos.x / W, skill3Pos.y / H), 1.0f);
+        addPreview("skill4", skillFrames[3], SkillMode, Vec2(skill4Pos.x / W, skill4Pos.y / H), 1.0f);
+        addPreview("skill5", skillFrames[4], SkillMode, Vec2(skill5Pos.x / W, skill5Pos.y / H), 1.0f);
+        // These are the actual active gear skill UI frames used in gameplay:
+        // log, Japanese blue skill, and kunai. Exclude gearbg equip circles.
+        addPreview("activegear1", "item2.png", ActiveGearMode, Vec2(activeGear1Pos.x / W, activeGear1Pos.y / H), 1.0f);
+        addPreview("activegear2", "item3.png", ActiveGearMode, Vec2(activeGear2Pos.x / W, activeGear2Pos.y / H), 1.0f);
+        addPreview("activegear3", "item4.png", ActiveGearMode, Vec2(activeGear3Pos.x / W, activeGear3Pos.y / H), 1.0f);
 
         skillScale = clampScale(UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f));
         activeGearScale = clampScale(UserDefault::sharedUserDefault()->getFloatForKey("hudActiveGearScale", 1.0f));
@@ -616,7 +642,37 @@ public:
         auto sprite = Sprite::createWithSpriteFrameName(frame);
         if (!sprite) return;
         sprite->setScale(baseScale);
+        // ActionButton positions are lower-left origins; joystick position is center.
+        sprite->setAnchorPoint(key == "joystick" ? Vec2(0.5f, 0.5f) : Vec2(0.0f, 0.0f));
         sprite->setPosition(Vec2(ratio.x * winSize.width, ratio.y * winSize.height));
+        if (key == "joystick")
+        {
+            auto thumb = Sprite::createWithSpriteFrameName("JoyStick.png");
+            if (thumb) { thumb->setPosition(Vec2(sprite->getContentSize().width * 0.5f, sprite->getContentSize().height * 0.5f)); sprite->addChild(thumb); }
+        }
+        // Ougis (skill 4/5) in gameplay have a blue freeze/level overlay
+        // rendered as separate HUD nodes. Represent those as children in the
+        // editor so their size and position track the parent skill icon 1:1.
+        if (key == "skill4" || key == "skill5")
+        {
+            auto overlay = Sprite::createWithSpriteFrameName("skill_freeze.png");
+            if (overlay)
+            {
+                overlay->setAnchorPoint(Vec2(0, 0));
+                overlay->setPosition(Vec2(0, 0));
+                overlay->setScale(1.0f);
+                sprite->addChild(overlay, 2);
+            }
+            auto level = CCLabelBMFont::create(key == "skill4" ? "LV2" : "LV4", Fonts::Default);
+            if (level)
+            {
+                level->setAnchorPoint(Vec2(0.5f, 0.5f));
+                level->setPosition(Vec2(sprite->getContentSize().width * 0.5f,
+                                       sprite->getContentSize().height * 0.5f));
+                level->setScale(0.4f);
+                sprite->addChild(level, 3);
+            }
+        }
         addChild(sprite, 3);
         items.push_back({sprite, key, itemMode, frame, ratio});
     }
@@ -670,7 +726,7 @@ public:
         for (auto &it : items)
         {
             float categoryScale = it.mode == SkillMode ? skillScale : (it.mode == ActiveGearMode ? activeGearScale : controlScale);
-            float base = it.mode == ActiveGearMode ? 0.70f : (it.mode == ControlMode ? (it.key == "joystick" ? 0.60f : 0.62f) : 0.68f);
+            const float base = 1.0f; // Preview baseline matches gameplay ActionButton/JoyStick scale.
             it.node->setScale(base * categoryScale);
         }
     }
