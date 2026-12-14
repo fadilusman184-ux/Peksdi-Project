@@ -695,7 +695,7 @@ void StartMenu::showOptionsLayer()
     auto customHudItem = CCMenuItemLabel::create(customHudLabel, this, menu_selector(StartMenu::onOpenCustomHud));
     customHudItem->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.68f));
     auto customHudMenu = Menu::create(customHudItem, nullptr);
-    customHudMenu->setPosition(Vec2::ZERO);
+    customHudMenu->setPosition(Vec2(0, 0));
     optionsLayer->addChild(customHudMenu, 5);
 
     auto previewTitle = CCLabelTTF::create("PREVIEW SETTING", FONT_NAME, 28);
