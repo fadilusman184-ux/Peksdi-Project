@@ -72,98 +72,40 @@ void BattleRuntimeSystem::updateGameTime(GameLayer *layer) const
 
 void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 {
-	if (!layer || !layer->currentMap)
+	if (!layer || !layer->currentPlayer)
 		return;
 
-	// 1x: use the original camera logic exactly; no custom viewport math.
-	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
-	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
-	if (cameraSize == 1)
+	Vec2 playerPoint;
+	if (layer->ougisChar)
+		playerPoint = layer->ougisChar->getPosition();
+	else if (layer->controlChar)
+		playerPoint = layer->controlChar->getPosition();
+	else
+		playerPoint = layer->currentPlayer->getPosition();
+
+	if (!layer->currentMap)
+		return;
+
+	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+	float x;
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
 	{
-		// Original 1x camera code (kept unchanged).
-		CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->controlChar;
-		if (!followTarget)
-			followTarget = layer->currentPlayer;
-		if (!followTarget)
-			return;
-
-		const Vec2 playerPoint = followTarget->getPosition();
-		const float mapPixelWidth = layer->currentMap->getContentSize().width;
-
-		float targetX;
-		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
-		{
-			targetX = winSize.width * 0.5f - (mapPixelWidth * 0.5f);
-		}
-		else
-		{
-			const float x = MAX(playerPoint.x, winSize.width / 2.0f);
-			const float clampedX = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
-			targetX = winSize.width / 2.0f - clampedX;
-		}
-
-		const Vec2 targetPosition(targetX, 0.0f);
-		const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
-		Vec2 shakeOffset(0.0f, 0.0f);
-		if (layer->_isShacking)
-			shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
-		layer->setPosition(smoothPosition + shakeOffset);
-		return;
+		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
+		x = mapPixelWidth / 2.0f;
 	}
+	else
+	{
+		x = MAX(playerPoint.x, winSize.width / 2.0f);
+		x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+	}
+	const Vec2 targetPosition(winSize.width / 2.0f - x, 0.0f);
+	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 
-	// 2x and 3x use their own scaled viewport and player-follow camera.
-	// Follow the actual human-controlled player. During an Ougi sequence,
-	// temporarily follow the Ougi character instead.
-	CharacterBase *followTarget = layer->ougisChar ? layer->ougisChar : layer->currentPlayer;
-	if (!followTarget)
-		followTarget = layer->controlChar;
-	if (!followTarget)
-		return;
-
-	const Vec2 playerPoint = followTarget->getPosition();
-	const Size mapPixelSize = layer->currentMap->getContentSize();
-	const float mapPixelWidth = mapPixelSize.width;
-	const float mapPixelHeight = mapPixelSize.height;
-	const float scaleX = MAX(0.001f, layer->getScaleX());
-	const float scaleY = MAX(0.001f, layer->getScaleY());
-	const float viewWidth = winSize.width / scaleX;
-	const float viewHeight = winSize.height / scaleY;
-	const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
-
-	// Recover the camera's unscaled world offset before smoothing. This keeps
-	// player tracking correct for all three virtual gameplay sizes.
-	const Vec2 layerPosition = layer->getPosition();
-	const Vec2 currentCameraPosition(
-		(layerPosition.x - screenCenter.x * (1.0f - scaleX)) / scaleX,
-		(layerPosition.y - screenCenter.y * (1.0f - scaleY)) / scaleY);
-
-	// Keep the player centered on both axes in 2x/3x. Clamp each camera
-	// axis to the map bounds so no empty area outside the map is exposed.
-	// 1x retains the original vertical camera position.
-	// This section is reached only by 2x/3x. Keep its follow logic
-	// independent from the untouched 1x camera path above.
-	const float halfViewX = viewWidth * 0.5f;
-	const float minCenterX = MIN(halfViewX, mapPixelWidth * 0.5f);
-	const float maxCenterX = MAX(minCenterX, mapPixelWidth - halfViewX);
-	const float cameraCenterX = MIN(MAX(playerPoint.x, minCenterX), maxCenterX);
-	const float targetX = screenCenter.x - cameraCenterX;
-
-	const float halfViewY = viewHeight * 0.5f;
-	const float minCenterY = MIN(halfViewY, mapPixelHeight * 0.5f);
-	const float maxCenterY = MAX(minCenterY, mapPixelHeight - halfViewY);
-	const float cameraCenterY = MIN(MAX(playerPoint.y, minCenterY), maxCenterY);
-	const float targetY = screenCenter.y - cameraCenterY;
-	const Vec2 targetPosition(targetX, targetY);
-	const Vec2 smoothPosition = ccpLerp(currentCameraPosition, targetPosition, 0.12f);
-	Vec2 shakeOffset(0.0f, 0.0f);
+	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
+	Vec2 shakeOffset = Vec2::ZERO;
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
-
-	// Transform only the world layer. HUD is a sibling in LoadLayer and stays
-	// at its original scale and screen coordinates.
-	layer->setPosition(
-		 screenCenter.x * (1.0f - scaleX) + (smoothPosition.x + shakeOffset.x) * scaleX,
-		 screenCenter.y * (1.0f - scaleY) + (smoothPosition.y + shakeOffset.y) * scaleY);
+	layer->setPosition(smoothPosition + shakeOffset);
 }
 
 void SpawnSystem::initMatchUnits(GameLayer *layer) const
@@ -248,32 +190,7 @@ bool GameLayer::init()
 	is5V5Mode = gd.use5v5SpawnLayout;
 	playerGroup = gd.playerGroup;
 
-	if (!Layer::init())
-		return false;
-
-	// 1x: do not touch the node transform at all. This is the exact
-	// original Layer behavior. Only 2x/3x enable custom viewport scaling.
-	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
-	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
-	if (cameraSize == 1)
-	{
-		// 1x must remain pixel-for-pixel original: remove all custom scaling.
-		setScale(1.0f);
-		setPosition(Vec2(0.0f, 0.0f));
-	}
-	else
-	{
-		static const float virtualWidths[] = {570.0f, 500.0f, 450.0f};
-		static const float virtualHeights[] = {320.0f, 250.0f, 200.0f};
-		const float cameraScaleX = winSize.width / virtualWidths[cameraSize - 1];
-		const float cameraScaleY = winSize.height / virtualHeights[cameraSize - 1];
-		setScaleX(cameraScaleX);
-		setScaleY(cameraScaleY);
-		const Vec2 screenCenter(winSize.width * 0.5f, winSize.height * 0.5f);
-		setPosition(screenCenter.x * (1.0f - cameraScaleX), screenCenter.y * (1.0f - cameraScaleY));
-	}
-
-	return true;
+	return Layer::init();
 }
 
 void GameLayer::onEnter()
@@ -1068,7 +985,11 @@ void GameLayer::cleanup()
 		return;
 	_didCleanupAssets = true;
 
-	LoadLayer::unloadAllCharsIMG(_CharacterArray);
+	// Character atlases are retained in SpriteFrameCache and loaded only once
+	// by LoadLayer::perloadCharIMG(). The previous unloadAllCharsIMG() path
+	// called removeSpriteFramesFromFile() for every selected character during
+	// result-scene cleanup; tombstones show SIGSEGV inside that cache removal.
+	// Keep these frames cached instead of releasing them during match teardown.
 	removeSprites(format("Unit/Tower/Tower{}.plist", mapId));
 
 	// Keep the shared match atlases cached. Their loaders use add*SpritesOnce(),

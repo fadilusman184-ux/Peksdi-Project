@@ -2,7 +2,7 @@
 #include "GameMode/GameModeImpl.h"
 #include <cmath>
 
-// Skill and lane-minion atlases are reused by later matches. Load each plist
+// Character and skill atlases are reused by later matches. Load each plist
 // only once and retain its frames across match transitions.
 static void addReusableMatchSpritesOnce(const string &plistName)
 {
@@ -208,8 +208,8 @@ void LoadLayer::perloadCharIMG(const string &name)
 		addReusableMatchSpritesOnce(mk_ninja_plist("AnimalPath"));
 		addReusableMatchSpritesOnce(mk_ninja_plist("AsuraPath"));
 		addReusableMatchSpritesOnce(mk_ninja_plist("NarakaPath"));
-		// addReusableMatchSpritesOnce(mk_ninja_plist("HumanPath"));
-		// addReusableMatchSpritesOnce(mk_ninja_plist("PertaPath"));
+		// addSprites(mk_ninja_plist("HumanPath"));
+		// addSprites(mk_ninja_plist("PertaPath"));
 		addReusableMatchSpritesOnce(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato);
 	}
@@ -226,28 +226,81 @@ void LoadLayer::perloadCharIMG(const string &name)
 
 void LoadLayer::unloadCharIMG(CharacterBase *c)
 {
-	// Do not remove character SpriteFrames during match teardown. The outgoing
-	// scene and the next scene can overlap during transitions, and characters
-	// may still hold animation/frame references. Keep the atlases cached and
-	// register them only once in perloadCharIMG() for subsequent matches.
 	if (c == nullptr || c->isClone() || c->isSummon())
 		return;
 
 	const auto name = c->getName();
+
+	// Keep skill atlases cached for the next match.
+
+	removeSprites(format("Unit/Ninja/{}/{}.plist", name, name));
+
 	if (c->isPlayerOrCom())
 		KTools::prepareFileOGG(name, true);
 
+	// Release every extra atlas that perloadCharIMG() can add.
 	if (name == HeroEnum::Jiraiya)
+	{
+		removeSprites(mk_ninja_plist("SageJiraiya"));
 		KTools::prepareFileOGG(HeroEnum::SageJiraiya, true);
+	}
+	else if (name == HeroEnum::Kankuro)
+	{
+		removeSprites(mk_kugutsu_plist("Karasu"));
+		removeSprites(mk_kugutsu_plist("Sanshouuo"));
+		removeSprites(mk_kugutsu_plist("Saso"));
+	}
+	else if (name == HeroEnum::Chiyo)
+	{
+		removeSprites(mk_kugutsu_plist("Parents"));
+	}
+	else if (name == HeroEnum::Kakuzu)
+	{
+		removeSprites(mk_kugutsu_plist("MaskRaiton"));
+		removeSprites(mk_kugutsu_plist("MaskFuton"));
+		removeSprites(mk_kugutsu_plist("MaskKaton"));
+	}
 	else if (name == HeroEnum::Naruto)
 	{
+		removeSprites(mk_ninja_plist("SageNaruto"));
+		removeSprites(mk_ninja_plist("RikudoNaruto"));
+		removeSprites(mk_kuchiyose_plist("Kurama"));
 		KTools::prepareFileOGG(HeroEnum::SageNaruto, true);
 		KTools::prepareFileOGG(HeroEnum::RikudoNaruto, true);
 	}
+	else if (name == HeroEnum::Lee)
+	{
+		removeSprites(mk_ninja_plist("RockLee"));
+	}
+	else if (name == HeroEnum::Tsunade)
+	{
+		removeSprites(mk_kuchiyose_plist("Slug"));
+	}
+	else if (name == HeroEnum::Kakashi)
+	{
+		removeSprites(mk_kuchiyose_plist("DogWall"));
+	}
+	else if (name == HeroEnum::Deidara)
+	{
+		removeSprites(mk_kuchiyose_plist("Centipede"));
+	}
 	else if (name == HeroEnum::Pain)
+	{
+		removeSprites(mk_ninja_plist("AnimalPath"));
+		removeSprites(mk_ninja_plist("AsuraPath"));
+		removeSprites(mk_ninja_plist("NarakaPath"));
+		removeSprites(mk_ninja_plist("Nagato"));
 		KTools::prepareFileOGG(HeroEnum::Nagato, true);
+	}
 	else if (name == HeroEnum::Sasuke)
+	{
+		removeSprites(mk_ninja_plist("ImmortalSasuke"));
 		KTools::prepareFileOGG(HeroEnum::ImmortalSasuke, true);
+	}
+	else if (name == HeroEnum::Kiba)
+	{
+		removeSprites(mk_kuchiyose_plist("Akamaru"));
+	}
 }
 
 void LoadLayer::unloadAllCharsIMG(const vector<Hero *> &players)
@@ -334,15 +387,40 @@ void LoadLayer::onLoadFinish(float dt)
 		_hudLayer->addMapIcon();
 	_gameLayer->invokeAllCallbacks();
 
-	// The 2.5D arena is deformed as a textured 2D mesh (trapezoid), not by
-	// switching the whole Director to 3D projection. This keeps sprites and HUD
-	// upright and prevents global projection changes from affecting other modes.
-	Director::sharedDirector()->setProjection(kCCDirectorProjection2D);
+	// Keep the original 2D assets. In 2.5D mode, apply a real perspective
+	// camera to the WORLD container (background + map + characters) only.
+	// HUD stays as a sibling of the world container, so it remains flat.
+	const bool use25DCamera = UserDefault::sharedUserDefault()->getBoolForKey("cameraPreview25D", false);
+	if (use25DCamera)
+	{
+		Layer *worldLayer = Layer::create();
+		worldLayer->setContentSize(winSize);
+		worldLayer->addChild(_bgLayer, kBgOrder);
+		worldLayer->addChild(_gameLayer, kGameLayerOrder);
 
-	// Keep background and gameplay as direct scene children, as in the
-	// original rendering setup. Do not wrap them in a separate camera layer.
-	gameScene->addChild(_bgLayer, kBgOrder);
-	gameScene->addChild(_gameLayer, kGameLayerOrder);
+		// Keep the world centered while tilting the camera DOWN toward the arena.
+		// The previous negative Y offset placed the camera below the target,
+		// pushing most of the projected battlefield toward the bottom of the screen.
+		// A moderate 20-degree downward tilt keeps the battlefield large and visible.
+		const float angle = 20.0f * 0.01745329251994329577f;
+		const float distance = Director::sharedDirector()->getZEye();
+		const float centerX = winSize.width * 0.5f;
+		const float centerY = winSize.height * 0.5f;
+		CCCamera *camera = worldLayer->getCamera();
+		camera->setCenterXYZ(centerX, centerY, 0.0f);
+		camera->setEyeXYZ(centerX,
+			centerY + distance * sinf(angle),
+			distance * cosf(angle));
+		camera->setUpXYZ(0.0f, 1.0f, 0.0f);
+
+		gameScene->addChild(worldLayer, kGameLayerOrder);
+	}
+	else
+	{
+		// No camera node is created in 2D mode: preserve the stock rendering path.
+		gameScene->addChild(_bgLayer, kBgOrder);
+		gameScene->addChild(_gameLayer, kGameLayerOrder);
+	}
 	gameScene->addChild(_hudLayer, kHudLayerOrder);
 
 	Director::sharedDirector()->replaceScene(TransitionFade::create(0.5f, gameScene));
