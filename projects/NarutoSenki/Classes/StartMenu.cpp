@@ -1,6 +1,7 @@
 #include "StartMenu.h"
 #include "CCLuaEngine.h"
 #include <functional>
+#include <cmath>
 
 GameMode s_GameMode = GameMode::Classic;
 std::array<std::unique_ptr<IGameModeHandler>, GameMode::__Internal_Max_Length> s_ModeHandlers = {
@@ -151,6 +152,7 @@ StartMenu::StartMenu()
 	_selectedMenuButton = nullptr;
 	optionsLayer = nullptr;
 	optionsFadeLayer = nullptr;
+	customHudLayer = nullptr;
 	cameraPreviewLabel = nullptr;
 	cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
 	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
@@ -531,6 +533,126 @@ void StartMenu::onMenuButtonClicked(MenuButton *button)
 }
 
 
+// Lightweight HUD preview/editor used from the Network options panel.
+class CustomHudEditor : public Layer
+{
+public:
+    std::function<void(bool)> onClose;
+    bool gearMode = false;
+    float skillScale = 1.0f;
+    float gearScale = 1.0f;
+    CCLabelTTF *scaleLabel = nullptr;
+    vector<Sprite *> previewNodes;
+
+    bool init()
+    {
+        if (!Layer::init()) return false;
+        addSprites("UI.plist");
+        auto shade = LayerColor::create(ccc4(0, 0, 0, 220), winSize.width, winSize.height);
+        addChild(shade, 0);
+        auto title = CCLabelTTF::create("CUSTOM HUDR", FONT_NAME, 26);
+        title->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.90f));
+        addChild(title, 2);
+        auto subtitle = CCLabelTTF::create("NARUTO SKILL / GEAR PREVIEW", FONT_NAME, 14);
+        subtitle->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.83f));
+        addChild(subtitle, 2);
+
+        // Representative Naruto skill buttons and gear controls in the preview.
+        const char *skillFrames[] = {"Naruto_skill1.png", "Naruto_skill2.png", "Naruto_skill3.png", "Naruto_skill4.png", "Naruto_skill5.png"};
+        for (int i = 0; i < 5; ++i)
+        {
+            auto sprite = Sprite::createWithSpriteFrameName(skillFrames[i]);
+            if (!sprite) sprite = Sprite::createWithSpriteFrameName("item1.png");
+            if (sprite)
+            {
+                sprite->setPosition(Vec2(winSize.width * 0.62f + i * (winSize.width * 0.065f), winSize.height * 0.28f));
+                addChild(sprite, 2);
+                previewNodes.push_back(sprite);
+            }
+        }
+        for (int i = 0; i < 3; ++i)
+        {
+            auto sprite = Sprite::createWithSpriteFrameName("gearbg.png");
+            if (sprite)
+            {
+                sprite->setPosition(Vec2(winSize.width * 0.25f + i * (winSize.width * 0.09f), winSize.height * 0.28f));
+                addChild(sprite, 2);
+                previewNodes.push_back(sprite);
+            }
+        }
+
+        auto skillLabel = CCLabelTTF::create("SKILL", FONT_NAME, 18);
+        auto skillItem = CCMenuItemLabel::create(skillLabel, this, menu_selector(CustomHudEditor::onSkillMode));
+        auto gearLabel = CCLabelTTF::create("GEAR", FONT_NAME, 18);
+        auto gearItem = CCMenuItemLabel::create(gearLabel, this, menu_selector(CustomHudEditor::onGearMode));
+        auto modeMenu = Menu::create(skillItem, gearItem, nullptr);
+        modeMenu->alignItemsHorizontallyWithPadding(35.0f);
+        modeMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.68f));
+        addChild(modeMenu, 4);
+
+        auto minusLabel = CCLabelTTF::create("-", FONT_NAME, 34);
+        auto minusItem = CCMenuItemLabel::create(minusLabel, this, menu_selector(CustomHudEditor::onMinus));
+        auto plusLabel = CCLabelTTF::create("+", FONT_NAME, 34);
+        auto plusItem = CCMenuItemLabel::create(plusLabel, this, menu_selector(CustomHudEditor::onPlus));
+        scaleLabel = CCLabelTTF::create("Skill 100%", FONT_NAME, 18);
+        auto valueItem = CCMenuItemLabel::create(scaleLabel);
+        auto scaleMenu = Menu::create(minusItem, valueItem, plusItem, nullptr);
+        scaleMenu->alignItemsHorizontallyWithPadding(30.0f);
+        scaleMenu->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.55f));
+        addChild(scaleMenu, 4);
+
+        auto save = CCMenuItemLabel::create(CCLabelTTF::create("SAVE", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onSave));
+        auto reset = CCMenuItemLabel::create(CCLabelTTF::create("RESET HUD", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onReset));
+        auto cancel = CCMenuItemLabel::create(CCLabelTTF::create("CANCEL", FONT_NAME, 20), this, menu_selector(CustomHudEditor::onCancel));
+        auto bottom = Menu::create(save, reset, cancel, nullptr);
+        bottom->alignItemsHorizontallyWithPadding(30.0f);
+        bottom->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.12f));
+        addChild(bottom, 4);
+
+        skillScale = UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f);
+        gearScale = UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f);
+        skillScale = MIN(10.0f, MAX(0.1f, skillScale));
+        gearScale = MIN(10.0f, MAX(0.1f, gearScale));
+        updatePreview();
+        return true;
+    }
+
+    void onSkillMode(Ref *) { gearMode = false; updatePreview(); }
+    void onGearMode(Ref *) { gearMode = true; updatePreview(); }
+    void onMinus(Ref *) { changeScale(-0.1f); }
+    void onPlus(Ref *) { changeScale(0.1f); }
+    void onSave(Ref *) { if (onClose) onClose(true); }
+    void onCancel(Ref *) { if (onClose) onClose(false); }
+    void onReset(Ref *)
+    {
+        skillScale = 1.0f;
+        gearScale = 1.0f;
+        updatePreview();
+        UserDefault::sharedUserDefault()->setFloatForKey("hudSkillScale", skillScale);
+        UserDefault::sharedUserDefault()->setFloatForKey("hudGearScale", gearScale);
+        UserDefault::sharedUserDefault()->flush();
+    }
+
+    void changeScale(float delta)
+    {
+        float &scale = gearMode ? gearScale : skillScale;
+        scale = MIN(10.0f, MAX(0.1f, scale + delta)); // range 10% to 1000%
+        updatePreview();
+    }
+
+    void updatePreview()
+    {
+        if (scaleLabel) scaleLabel->setString(format("{} {}%", gearMode ? "Gear" : "Skill", (int)roundf((gearMode ? gearScale : skillScale) * 100.0f)).c_str());
+        for (size_t i = 0; i < previewNodes.size(); ++i)
+        {
+            const bool isGear = i >= 5;
+            previewNodes[i]->setScale(isGear ? gearScale : skillScale);
+        }
+    }
+
+    CREATE_FUNC(CustomHudEditor);
+};
+
 // Network opens the Options page without replacing the main-menu scene.
 void StartMenu::openOptionsLayer()
 {
@@ -569,6 +691,13 @@ void StartMenu::showOptionsLayer()
     cameraMenu->setPosition(ccp(0, 0));
     optionsLayer->addChild(cameraMenu, 5);
 
+    auto customHudLabel = CCLabelTTF::create("CUSTOM HUDR", FONT_NAME, 18);
+    auto customHudItem = CCMenuItemLabel::create(customHudLabel, this, menu_selector(StartMenu::onOpenCustomHud));
+    customHudItem->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.68f));
+    auto customHudMenu = Menu::create(customHudItem, nullptr);
+    customHudMenu->setPosition(Vec2::ZERO);
+    optionsLayer->addChild(customHudMenu, 5);
+
     auto previewTitle = CCLabelTTF::create("PREVIEW SETTING", FONT_NAME, 28);
     previewTitle->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.55f));
     optionsLayer->addChild(previewTitle, 3);
@@ -603,7 +732,7 @@ void StartMenu::updateCameraPreview()
 {
     if (cameraPreviewLabel)
     {
-        const char *sizeLabel = cameraSize == 1 ? "1x" : (cameraSize == 2 ? "2x" : "3x");
+        const char *sizeLabel = cameraSize == 1 ? "Preview 1" : (cameraSize == 2 ? "Preview 2" : "Preview 3");
         cameraPreviewLabel->setString(sizeLabel);
     }
 }
@@ -613,6 +742,35 @@ void StartMenu::onCameraSetting(Ref *sender)
     cameraSize = (cameraSize % 3) + 1;
     updateCameraPreview();
     SimpleAudioEngine::sharedEngine()->playEffect("Audio/Menu/select.ogg");
+}
+
+void StartMenu::onOpenCustomHud(Ref *sender)
+{
+	openCustomHudEditor();
+}
+
+void StartMenu::openCustomHudEditor()
+{
+    if (customHudLayer || !optionsLayer) return;
+    auto editor = CustomHudEditor::create();
+    if (!editor) return;
+    customHudLayer = editor;
+    editor->onClose = [this](bool saveChanges) { closeCustomHudEditor(saveChanges); };
+    addChild(customHudLayer, 950);
+}
+
+void StartMenu::closeCustomHudEditor(bool saveChanges)
+{
+    if (!customHudLayer) return;
+    auto editor = static_cast<CustomHudEditor *>(customHudLayer);
+    if (saveChanges)
+    {
+        UserDefault::sharedUserDefault()->setFloatForKey("hudSkillScale", editor->skillScale);
+        UserDefault::sharedUserDefault()->setFloatForKey("hudGearScale", editor->gearScale);
+        UserDefault::sharedUserDefault()->flush();
+    }
+    customHudLayer->removeFromParent();
+    customHudLayer = nullptr;
 }
 
 void StartMenu::onOptionsStart(Ref *sender)

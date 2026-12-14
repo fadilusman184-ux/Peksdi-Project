@@ -490,6 +490,19 @@ void HudLayer::initHeroInterface()
 	item2Button->setPosition(Vec2(winWidth - 44, 8 + nAttackButton->getContentSize().height + 8));
 #endif
 
+	// Apply saved Custom HUDR scale multipliers without altering default positions.
+	const float customSkillScale = MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudSkillScale", 1.0f)));
+	const float customGearScale = MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f)));
+	if (nAttackButton) nAttackButton->setScale(nAttackButton->getScale() * customSkillScale);
+	if (skill1Button) skill1Button->setScale(skill1Button->getScale() * customSkillScale);
+	if (skill2Button) skill2Button->setScale(skill2Button->getScale() * customSkillScale);
+	if (skill3Button) skill3Button->setScale(skill3Button->getScale() * customSkillScale);
+	if (skill4Button) skill4Button->setScale(skill4Button->getScale() * customSkillScale);
+	if (skill5Button) skill5Button->setScale(skill5Button->getScale() * customSkillScale);
+	if (item2Button) item2Button->setScale(item2Button->getScale() * customGearScale);
+	if (item3Button) item3Button->setScale(item3Button->getScale() * customGearScale);
+	if (item4Button) item4Button->setScale(item4Button->getScale() * customGearScale);
+
 	// Set mask
 	skill1Button->setMarkSprite("skill_freeze.png");
 	skill2Button->setMarkSprite("skill_freeze.png");
@@ -602,7 +615,7 @@ void HudLayer::updateGears()
 	if (!gear1Button && !gear2Button && !gear3Button)
 	{
 		gear1Button = ActionButton::create("gearbg.png");
-		gear1Button->setScale(0.5f);
+		gear1Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
 		// Keep the full gear row safely inside the right edge of the screen.
 		// Move the row 2 px upward from its previous position.
 		const float gearWidth = gear1Button->getContentSize().width * gear1Button->getScaleX();
@@ -620,7 +633,7 @@ void HudLayer::updateGears()
 		addChild(gear1Button, 200);
 
 		gear2Button = ActionButton::create("gearbg.png");
-		gear2Button->setScale(0.5f);
+		gear2Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
 		gear2Button->setPosition(Vec2(gearCenterX + gearSpacing, gearCenterY));
 		gear2Button->setDelegate(this);
 		gear2Button->setCD(15000);
@@ -631,7 +644,7 @@ void HudLayer::updateGears()
 		addChild(gear2Button, 200);
 
 		gear3Button = ActionButton::create("gearbg.png");
-		gear3Button->setScale(0.5f);
+		gear3Button->setScale(0.5f * MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey("hudGearScale", 1.0f))));
 		gear3Button->setPosition(Vec2(gearCenterX + gearSpacing * 2.0f, gearCenterY));
 		gear3Button->setCD(15000);
 		gear3Button->setDelegate(this);

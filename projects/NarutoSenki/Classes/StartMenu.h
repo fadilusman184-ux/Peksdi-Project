@@ -61,6 +61,9 @@ public:
 	void onCameraSetting(Ref *sender);
 	void onOptionsStart(Ref *sender);
 	void onOptionsReturn(Ref *sender);
+	void onOpenCustomHud(Ref *sender);
+	void openCustomHudEditor();
+	void closeCustomHudEditor(bool saveChanges);
 	void onHardCoreOn(Ref *sender);
 	void onHardCoreOff(Ref *sender);
 	void onHardLayerCallBack();
@@ -102,6 +105,7 @@ private:
 	MenuButton *_selectedMenuButton;
 	Layer *optionsLayer;
 	LayerColor *optionsFadeLayer;
+	Layer *customHudLayer;
 	CCLabelTTF *cameraPreviewLabel;
 	int cameraSize;
 };
