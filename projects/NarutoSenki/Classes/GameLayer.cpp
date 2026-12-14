@@ -102,7 +102,7 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 
 	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
-	Vec2 shakeOffset = Vec2::ZERO;
+	Vec2 shakeOffset(0.0f, 0.0f);
 	if (layer->_isShacking)
 		shakeOffset = Vec2(CCRANDOM_MINUS1_1() * 1.25f, CCRANDOM_MINUS1_1() * 1.25f);
 	layer->setPosition(smoothPosition + shakeOffset);
