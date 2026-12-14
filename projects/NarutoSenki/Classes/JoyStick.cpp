@@ -35,7 +35,7 @@ void JoyStick::onExit()
 bool JoyStick::ccTouchBegan(Touch *touch, Event *event)
 {
     // Touch the joystick wherever the user placed it in Custom HUDR.
-    return getRect().containsPoint(convertTouchToNodeSpace(touch));
+    return Rect(0, 0, getContentSize().width, getContentSize().height).containsPoint(convertTouchToNodeSpace(touch));
 }
 
 void JoyStick::ccTouchMoved(Touch *touch, Event *event)
