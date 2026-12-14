@@ -49,25 +49,8 @@ void ActionButton::setHudPositionScale(const Vec2 &position, float scale)
     };
     moveOriginOverlay(markSprite, position);
 
-    // Ougis blue overlay (skill 4/5) uses a different atlas-frame size from
-    // the actual skill icon. Scaling it by the button scale ratio alone makes
-    // its visible circle remain oversized. Fit it to the ActionButton's
-    // rendered bounds, then apply the same custom scale as the skill itself.
-    if (ougismarkSprite)
-    {
-        ougismarkSprite->setPosition(position);
-        const CCSize buttonSize = getContentSize();
-        const CCSize overlaySize = ougismarkSprite->getContentSize();
-        if (overlaySize.width > 0.0f && overlaySize.height > 0.0f)
-        {
-            ougismarkSprite->setScaleX(buttonSize.width * scale / overlaySize.width);
-            ougismarkSprite->setScaleY(buttonSize.height * scale / overlaySize.height);
-        }
-        else
-        {
-            ougismarkSprite->setScale(scale);
-        }
-    }
+    // Ougis blue overlay is parented to this ActionButton and inherits the
+    // button transform. Avoid applying a second global position/scale here.
 
     moveOriginOverlay(clipper, position);
     moveOriginOverlay(proressblinkMask, position);
@@ -379,9 +362,21 @@ void ActionButton::setMarkSprite(const char *mark)
 void ActionButton::setOugisMark()
 {
 	ougismarkSprite = Sprite::createWithSpriteFrameName("skill_freeze.png");
-	ougismarkSprite->setPosition(getPosition());
-	ougismarkSprite->setAnchorPoint(Vec2(0, 0));
-	_delegate->addChild(ougismarkSprite, 500);
+    // Parent the blue LV2/LV4 overlay to the skill button itself so the
+    // overlay automatically follows its exact position and custom scale.
+    // The previous sibling in HudLayer used independent coordinates and
+    // scaling, leaving the blue crescent oversized after resizing the skill.
+    ougismarkSprite->setAnchorPoint(Vec2(0.5f, 0.5f));
+    const CCSize buttonSize = getContentSize();
+    const CCSize overlaySize = ougismarkSprite->getContentSize();
+    ougismarkSprite->setPosition(Vec2(buttonSize.width * 0.5f,
+                                      buttonSize.height * 0.5f));
+    if (overlaySize.width > 0.0f && overlaySize.height > 0.0f)
+    {
+        ougismarkSprite->setScaleX(buttonSize.width / overlaySize.width);
+        ougismarkSprite->setScaleY(buttonSize.height / overlaySize.height);
+    }
+    addChild(ougismarkSprite, 500);
 	if (_abType == OUGIS1)
 	{
 		lockLabel1 = CCLabelBMFont::create("LV2", Fonts::Default);
