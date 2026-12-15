@@ -425,7 +425,7 @@ void CharacterBase::update(float dt)
 						 MAX(0, _desiredPosition.x));
 		// One-screen horizontal arena is applied only to 1VS1 and Boss Mode.
 		// Other modes retain the original full-map movement limits.
-		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || getGameMode() == GameMode::Training)
 		{
 			const float mapCenterX = getGameLayer()->currentMap->getMapSize().width *
 				getGameLayer()->currentMap->getTileSize().width / 2.0f;
@@ -4651,9 +4651,31 @@ void CharacterBase::reborn(float dt)
 
 void CharacterBase::setAI(float dt)
 {
+	auto layer = getGameLayer();
+	// Training opponent is a stationary practice target. When hit/knocked
+	// away, it waits for its recovery animation, then returns to its spawn.
+	if (getGameMode() == GameMode::Training && layer && isCom() &&
+		_group != layer->playerGroup)
+	{
+		if (layer->_isExiting || layer->_isGameOver || _state == State::DEAD ||
+			_isControlled || _isPausing || !isFreeState())
+			return;
+
+		Vec2 toSpawn = _spawnPoint - getPosition();
+		if (toSpawn.getLength() > 18.0f)
+		{
+			changeSide(toSpawn);
+			walk(toSpawn.getNormalized());
+		}
+		else
+		{
+			idle();
+		}
+		return;
+	}
+
 	// A character can still have a queued AI callback while a match is ending.
 	// Never use the global GameLayer pointer until the current match is valid.
-	auto layer = getGameLayer();
 	if (!layer || !layer->currentMap || layer->_isExiting || layer->_isGameOver ||
 		!_isAI || !isCom() || _group != layer->playerGroup ||
 		_isControlled || _state == State::DEAD || _isPausing)

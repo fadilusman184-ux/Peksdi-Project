@@ -8,7 +8,7 @@ std::array<std::unique_ptr<IGameModeHandler>, GameMode::__Internal_Max_Length> s
 	std::make_unique<Mode1v1>(),
 	std::make_unique<Mode3v3>(),
 	std::make_unique<Mode4v4>(),
-	std::make_unique<ModeHardCore>(),
+	std::make_unique<ModeTraining>(),
 	std::make_unique<ModeBoss>(),
 	std::make_unique<ModeClone>(false),
 	std::make_unique<ModeDeathmatch>(),
