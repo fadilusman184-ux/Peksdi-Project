@@ -15,7 +15,7 @@ enum GameMode : uint32_t
 	// 5 VS 5
 	FourVsFour,
 	// 4 VS 4 (Disabled gears)
-	HardCore_4Vs4,
+	Training,
 	// 3 VS 1
 	Boss,
 	// 3 VS 3
