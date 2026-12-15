@@ -715,8 +715,23 @@ function SelectLayer:openBossSelect()
                 return
             end
             self:setEnemySelect(selected)
+
+            -- The snow emitter was reparented into this Guardian overlay.
+            -- Return it to the owning SelectLayer BEFORE destroying the
+            -- overlay; otherwise cleanup frees it and openMapSelect() later
+            -- tries to reuse a stale Lua/C++ node pointer.
+            local snow = self._snowNode
+            if self._snowOnMapLayer and snow and snow.retain and snow.release then
+                snow:retain()
+                snow:removeFromParentAndCleanup(false)
+                self:addChild(snow, -4)
+                snow:release()
+                self._snowOnMapLayer = false
+            end
+
             layer:removeFromParentAndCleanup(true)
             self._bossSelectLayer = nil
+            self._mapSelectLayer = nil
             self:openMapSelect()
         end
     })
