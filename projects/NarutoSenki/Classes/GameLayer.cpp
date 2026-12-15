@@ -264,12 +264,6 @@ void GameLayer::initTileMap()
 
 void GameLayer::initGard()
 {
-	if (!currentMap || !currentPlayer)
-	{
-		CCLOGERROR("Boss mode: cannot spawn Guardian because map/player is missing.");
-		return;
-	}
-
 	const char *guardianName = getGameModeHandler()->getSelectedGuardian();
 	auto guardianGroup = playerGroup == Group::Konoha ? Group::Akatsuki : Group::Konoha;
 	auto guardian = Provider::create(guardianName, Role::Com, guardianGroup);
@@ -297,8 +291,8 @@ void GameLayer::initGard()
 	guardian->idle();
 	guardian->setSkillEffect("smk");
 
-	// BattleRuntimeSystem starts AI for every COM after the opening animation.
-	// Do not schedule Guardian AI here as well; this avoids duplicate updates.
+	guardian->doAI();
+
 	_CharacterArray.push_back(guardian);
 	// The minimap is created later by HudLayer::initHeroInterface().
 	// LoadLayer adds the Guardian icon once the HUD is ready.
@@ -424,6 +418,25 @@ void GameLayer::initHeros()
 		// initialized after at least one hero/player is created.
 		initTower();
 	}
+
+	// Start every real arena character at level 6 in every mode. Run this
+	// after HUD initialization because level-up processing updates the
+	// player's Ougi indicators. _CharacterArray contains the player, allied
+	// COMs, enemy COMs, and the Boss Guardian; lane minions are kept separate.
+	onHUDInitialized([this]()
+	{
+		for (auto character : _CharacterArray)
+		{
+			if (!character || character->isClone() || character->isSummon())
+				continue;
+
+			character->setEXP(2500);
+			for (int levelStep = 0; levelStep < 5; ++levelStep)
+				character->changeHPbar();
+
+			character->setHPValue(character->getMaxHP());
+		}
+	});
 
 	schedule(schedule_selector(GameLayer::updateViewPoint), 0.00f);
 	scheduleOnce(schedule_selector(GameLayer::playGameOpeningAnimation), 0.5f);
