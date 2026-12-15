@@ -16,7 +16,7 @@ public:
 		CCLOG("Enter Boss mode.");
 
 		gd.isHardCore = true;
-		setMap(0); // Use the map selected in the map-select layer.
+		setMap(1); // Safe default; the map-select layer overrides this before loading.
 		setTower(false, false);
 		setFlog(false, false);
 		setHero(false); // No rebirth in this one-on-one duel.
