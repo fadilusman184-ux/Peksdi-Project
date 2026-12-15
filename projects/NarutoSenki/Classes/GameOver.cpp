@@ -380,7 +380,7 @@ void GameOver::listResult()
 		}
 		if (Cheats < kMaxCheats)
 		{
-			resultChar = currPlayer->getName().c_str();
+			resultChar = currPlayer->getName();
 			if (currPlayer->getName() == HeroEnum::SageNaruto)
 				resultChar = HeroEnum::Naruto;
 			else if (currPlayer->getName() == HeroEnum::RikudoNaruto)
@@ -396,7 +396,7 @@ void GameOver::listResult()
 
 			if (_isWin)
 			{
-				int winNum = KTools::readWinNumFromSQL(resultChar);
+				int winNum = KTools::readWinNumFromSQL(resultChar.c_str());
 				if (resultScore >= 140)
 					winNum += 3;
 				else if (resultScore >= 120)
@@ -405,7 +405,7 @@ void GameOver::listResult()
 					winNum += 1;
 
 				auto realWin = std::to_string(winNum);
-				KTools::saveSQLite("CharRecord", "name", resultChar, "column1", realWin, false);
+				KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column1", realWin, false);
 
 				if (getGameLayer()->_isRandomChar && resultScore >= 120)
 				{
@@ -446,10 +446,10 @@ void GameOver::listResult()
 					}
 				}
 
-				auto bestTime = KTools::readSQLite("CharRecord", "name", resultChar, "column3");
+				auto bestTime = KTools::readSQLite("CharRecord", "name", resultChar.c_str(), "column3");
 				if (bestTime.empty())
 				{
-					KTools::saveSQLite("CharRecord", "name", resultChar, "column3", tempTime, false);
+					KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column3", tempTime, false);
 				}
 				else
 				{
@@ -463,7 +463,7 @@ void GameOver::listResult()
 
 					if (isNewRecord)
 					{
-						KTools::saveSQLite("CharRecord", "name", resultChar, "column3", tempTime, false);
+						KTools::saveSQLite("CharRecord", "name", resultChar.c_str(), "column3", tempTime, false);
 					}
 				}
 			}
