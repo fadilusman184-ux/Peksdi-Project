@@ -200,22 +200,22 @@ void GameModeLayer::initModeData()
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "经典模式"};
 		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
-		modes[GameMode::HardCore_4Vs4] = {"硬核模式 (4 VS 4)", "禁用装备"};
-		modes[GameMode::Boss] = {"Boss模式 (1 VS 1)", "选择守护者"};
-		modes[GameMode::Clone] = {"克隆模式 (3 VS 3)", ""};
+		modes[GameMode::Training] = {"训练模式", ""};
+		modes[GameMode::Boss] = {"Boss Mode", ""};
+		modes[GameMode::Clone] = {"Clone Mode", ""};
 		modes[GameMode::Deathmatch] = {"死亡竞赛 (3 VS 3)", ""};
-		modes[GameMode::RandomDeathmatch] = {"随机死亡竞赛 (3 VS 3)", ""};
+		modes[GameMode::RandomDeathmatch] = {"Mushou Mode", ""};
 	}
 	else // English
 	{
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "Classic Mode"};
 		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
-		modes[GameMode::HardCore_4Vs4] = {"HardCore (4 VS 4)", "Disabled gear"};
-		modes[GameMode::Boss] = {"Boss (1 VS 1)", "Choose Han or Roshi"};
-		modes[GameMode::Clone] = {"Clone (3 VS 3)", ""};
+		modes[GameMode::Training] = {"Training Mode", ""};
+		modes[GameMode::Boss] = {"Boss Mode", ""};
+		modes[GameMode::Clone] = {"Clone Mode", ""};
 		modes[GameMode::Deathmatch] = {"Deathmatch (3 VS 3)", ""};
-		modes[GameMode::RandomDeathmatch] = {"Random Deathmatch (3 VS 3)", ""};
+		modes[GameMode::RandomDeathmatch] = {"Mushou Mode", ""};
 	}
 
 	// Boss mode is playable; Deathmatch remains under development.
@@ -261,7 +261,7 @@ void GameModeLayer::selectMode(GameMode mode)
 
 		s_GameMode = mode;
 		bool enableCustomSelect = false;
-		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::HardCore_4Vs4))
+		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::Training))
 		{
 			enableCustomSelect = false;
 		}
