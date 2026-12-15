@@ -107,7 +107,7 @@ void LoadLayer::preloadIMG()
 		i++;
 	}
 
-	if (_isHardCoreMode)
+	if (_isHardCoreMode || getGameMode() == GameMode::Boss)
 	{
 		addReusableMatchSpritesOnce(kGuardian_Han);
 		addReusableMatchSpritesOnce(kGuardian_Roshi);
@@ -381,6 +381,22 @@ void LoadLayer::onLoadFinish(float dt)
 	_bgLayer->initBg(_gameLayer->mapId);
 
 	_hudLayer->initHeroInterface();
+
+	// Start the controlled player at level 6 in every game mode. Use the
+	// normal level-up path so cumulative HP/attack bonuses, Ougi unlocks,
+	// and HUD lock markers are applied exactly as they are during play.
+	if (_gameLayer->currentPlayer && _gameLayer->currentPlayer->getLV() < 6)
+	{
+		auto player = _gameLayer->currentPlayer;
+		player->setEXP(2500);
+		while (player->getLV() < 6)
+			player->changeHPbar();
+		player->setHPValue(player->getMaxHP());
+		// Fill both Ougi gauges as well, matching the existing 1vs1 start setup.
+		player->increaseAllCkrs(25000);
+		_hudLayer->setEXPLose();
+	}
+
 	// Guardian minimap icons must be added only after initHeroInterface()
 	// has created the minimap layer. Boss mode spawns its Guardian earlier.
 	if (getGameMode() == GameMode::Boss)

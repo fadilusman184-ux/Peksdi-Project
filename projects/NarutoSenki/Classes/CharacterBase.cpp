@@ -4965,9 +4965,13 @@ CharacterBase::findTargetEnemyBy(const vector<T *> &list, bool isTowerDected)
 			target->_isVisable && !target->_isInvincible)
 		{
 			// float gardZone
-			bool found = getGameLayer()->playerGroup == Group::Konoha
-							 ? target->getPositionX() >= 81 * 32
-							 : target->getPositionX() <= 14 * 32;
+			// Boss fights take place in the center of the map, not inside either
+			// base zone. Let the Guardian acquire the opposing hero anywhere in
+			// the duel arena; keep the original lane filter in every other mode.
+			bool found = getGameMode() == GameMode::Boss ||
+				(getGameLayer()->playerGroup == Group::Konoha
+					 ? target->getPositionX() >= 81 * 32
+					 : target->getPositionX() <= 14 * 32);
 			if (found)
 			{
 				findSome = true;

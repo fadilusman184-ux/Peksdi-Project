@@ -264,6 +264,12 @@ void GameLayer::initTileMap()
 
 void GameLayer::initGard()
 {
+	if (!currentMap || !currentPlayer)
+	{
+		CCLOGERROR("Boss mode: cannot spawn Guardian because map/player is missing.");
+		return;
+	}
+
 	const char *guardianName = getGameModeHandler()->getSelectedGuardian();
 	auto guardianGroup = playerGroup == Group::Konoha ? Group::Akatsuki : Group::Konoha;
 	auto guardian = Provider::create(guardianName, Role::Com, guardianGroup);
@@ -291,8 +297,8 @@ void GameLayer::initGard()
 	guardian->idle();
 	guardian->setSkillEffect("smk");
 
-	guardian->doAI();
-
+	// BattleRuntimeSystem starts AI for every COM after the opening animation.
+	// Do not schedule Guardian AI here as well; this avoids duplicate updates.
 	_CharacterArray.push_back(guardian);
 	// The minimap is created later by HudLayer::initHeroInterface().
 	// LoadLayer adds the Guardian icon once the HUD is ready.
