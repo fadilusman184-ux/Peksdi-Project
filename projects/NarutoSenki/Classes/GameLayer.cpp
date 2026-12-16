@@ -88,7 +88,7 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 
 	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
 	float x;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || _isTrainingMode)
 	{
 		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
 		x = mapPixelWidth / 2.0f;
@@ -385,7 +385,7 @@ void GameLayer::initHeros()
 		auto mapdict = (CCDictionary *)mapObject;
 		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
 		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
-		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || _isTrainingMode)
 		{
 			const float centerX = currentMap->getMapSize().width * currentMap->getTileSize().width / 2.0f;
 			const float duelOffset = MIN(180.0f, winSize.width * 0.22f);
@@ -414,7 +414,7 @@ void GameLayer::initHeros()
 		initGard();
 
 	// Duel modes have no towers. Every other mode keeps the original setup.
-	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss)
+	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss && !_isTrainingMode)
 	{
 		// Tower HP bar color depends on currentPlayer group, so towers must be
 		// initialized after at least one hero/player is created.
