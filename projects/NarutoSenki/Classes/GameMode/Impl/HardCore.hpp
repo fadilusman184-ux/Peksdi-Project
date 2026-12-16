@@ -8,16 +8,26 @@ public:
 	{
 		CCLOG("Enter HardCore mode.");
 
-		Cheats = 7; // Use 4 vs 4 map position
+		// Training keeps the original Hardcore mode identity and map-select flow,
+		// but uses the same compact duel setup as 1 VS 1.
+		Cheats = 7;
 		gd.enableGear = false;
 		gd.isHardCore = true;
 		gd.isTrainingMode = true;
-		gd.use4v4SpawnLayout = true;
+		gd.use4v4SpawnLayout = false;
+		gd.use5v5SpawnLayout = false;
+
+		// Map 1 is the safe default compact arena. SelectLayer can override it
+		// with the map chosen by the player before GameLayer is created.
+		setMap(1);
+		setTower(false, false);
+		setFlog(false, false);
+		setHero(false);
 	}
 
 	void onInitHeros()
 	{
-		initHeros(4, 4);
+		initHeros(1, 1);
 	}
 
 	void onGameStart()
