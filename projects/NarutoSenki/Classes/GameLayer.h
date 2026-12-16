@@ -153,6 +153,7 @@ public:
 	bool _enableGear;
 	bool _isOugis2Game;
 	bool _isHardCoreGame;
+	bool _isTrainingMode;
 	bool _isRandomChar;
 
 	Group playerGroup;

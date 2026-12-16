@@ -425,7 +425,8 @@ void CharacterBase::update(float dt)
 						 MAX(0, _desiredPosition.x));
 		// One-screen horizontal arena is applied only to 1VS1 and Boss Mode.
 		// Other modes retain the original full-map movement limits.
-		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || getGameMode() == GameMode::Training)
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss ||
+			(getGameLayer() && getGameLayer()->_isTrainingMode))
 		{
 			const float mapCenterX = getGameLayer()->currentMap->getMapSize().width *
 				getGameLayer()->currentMap->getTileSize().width / 2.0f;
@@ -4652,47 +4653,23 @@ void CharacterBase::reborn(float dt)
 void CharacterBase::setAI(float dt)
 {
 	auto layer = getGameLayer();
-	// Training opponent is normally stationary. Only return to spawn after
-	// a hit/knockdown; do not make it walk toward spawn at match start.
-	if (getGameMode() == GameMode::Training && layer && isCom() &&
+	// Training Mode uses the former Hardcore mode handler. Keep opposing COMs
+	// completely passive: they never choose attacks or walk autonomously.
+	// Hit/knockdown states are left untouched so the player can still practice.
+	if (layer && layer->_isTrainingMode && isCom() &&
 		_group != layer->playerGroup)
 	{
 		if (layer->_isExiting || layer->_isGameOver || _state == State::DEAD ||
 			_isControlled || _isPausing)
 			return;
 
-		// Remember genuine hit/knockback states until the character recovers.
 		if (_state == State::HURT || _state == State::KNOCKDOWN ||
-			_state == State::FLOAT || _state == State::JUMP ||
-			_state == State::AIRHURT)
-		{
-			_trainingReturnToSpawn = true;
-			return;
-		}
-
-		if (!isFreeState())
+			_state == State::FLOAT || _state == State::AIRHURT)
 			return;
 
-		if (_trainingReturnToSpawn)
-		{
-			Vec2 toSpawn = _spawnPoint - getPosition();
-			if (toSpawn.getLength() > 18.0f)
-			{
-				changeSide(toSpawn);
-				walk(toSpawn.getNormalized());
-			}
-			else
-			{
-				_trainingReturnToSpawn = false;
-				idle();
-			}
-		}
-		else
-		{
-			// Cancel any leftover autonomous walking and remain a practice target.
-			if (_state == State::WALK || _state == State::NATTACK)
-				idle();
-		}
+		// Stop any AI action already in progress and remain idle after recovery.
+		if (_state != State::IDLE)
+			idle();
 		return;
 	}
 

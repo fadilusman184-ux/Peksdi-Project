@@ -88,7 +88,7 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 
 	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
 	float x;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || getGameMode() == GameMode::Training)
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
 	{
 		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
 		x = mapPixelWidth / 2.0f;
@@ -150,6 +150,7 @@ GameLayer::GameLayer()
 	_enableGear = true;
 	_isOugis2Game = false;
 	_isHardCoreGame = false;
+	_isTrainingMode = false;
 	_isRandomChar = false;
 
 	currentPlayer = nullptr;
@@ -185,6 +186,7 @@ bool GameLayer::init()
 	const auto &gd = getGameModeHandler()->gd;
 	_enableGear = gd.enableGear;
 	_isHardCoreGame = gd.isHardCore;
+	_isTrainingMode = gd.isTrainingMode;
 	_isRandomChar = gd.isRandomChar;
 	is4V4Mode = gd.use4v4SpawnLayout;
 	is5V5Mode = gd.use5v5SpawnLayout;
@@ -383,7 +385,7 @@ void GameLayer::initHeros()
 		auto mapdict = (CCDictionary *)mapObject;
 		int x = ((CCString *)mapdict->objectForKey("x"))->intValue();
 		int y = ((CCString *)mapdict->objectForKey("y"))->intValue();
-		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || getGameMode() == GameMode::Training)
+		if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss)
 		{
 			const float centerX = currentMap->getMapSize().width * currentMap->getTileSize().width / 2.0f;
 			const float duelOffset = MIN(180.0f, winSize.width * 0.22f);
@@ -412,7 +414,7 @@ void GameLayer::initHeros()
 		initGard();
 
 	// Duel modes have no towers. Every other mode keeps the original setup.
-	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss && getGameMode() != GameMode::Training)
+	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss)
 	{
 		// Tower HP bar color depends on currentPlayer group, so towers must be
 		// initialized after at least one hero/player is created.

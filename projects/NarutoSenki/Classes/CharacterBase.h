@@ -152,7 +152,6 @@ public:
 	VPROP(int, _rebornTime, RebornTime);
 	VPROP(Vec2, _spawnPoint, SpawnPoint);
 	// Training mode: return to spawn only after being knocked away.
-	bool _trainingReturnToSpawn = false;
 
 
 	VPROP(CharacterBase*, _master, Master);
