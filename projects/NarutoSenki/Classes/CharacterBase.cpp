@@ -4652,24 +4652,46 @@ void CharacterBase::reborn(float dt)
 void CharacterBase::setAI(float dt)
 {
 	auto layer = getGameLayer();
-	// Training opponent is a stationary practice target. When hit/knocked
-	// away, it waits for its recovery animation, then returns to its spawn.
+	// Training opponent is normally stationary. Only return to spawn after
+	// a hit/knockdown; do not make it walk toward spawn at match start.
 	if (getGameMode() == GameMode::Training && layer && isCom() &&
 		_group != layer->playerGroup)
 	{
 		if (layer->_isExiting || layer->_isGameOver || _state == State::DEAD ||
-			_isControlled || _isPausing || !isFreeState())
+			_isControlled || _isPausing)
 			return;
 
-		Vec2 toSpawn = _spawnPoint - getPosition();
-		if (toSpawn.getLength() > 18.0f)
+		// Remember genuine hit/knockback states until the character recovers.
+		if (_state == State::HURT || _state == State::KNOCKDOWN ||
+			_state == State::FLOAT || _state == State::JUMP ||
+			_state == State::AIRHURT)
 		{
-			changeSide(toSpawn);
-			walk(toSpawn.getNormalized());
+			_trainingReturnToSpawn = true;
+			return;
+		}
+
+		if (!isFreeState())
+			return;
+
+		if (_trainingReturnToSpawn)
+		{
+			Vec2 toSpawn = _spawnPoint - getPosition();
+			if (toSpawn.getLength() > 18.0f)
+			{
+				changeSide(toSpawn);
+				walk(toSpawn.getNormalized());
+			}
+			else
+			{
+				_trainingReturnToSpawn = false;
+				idle();
+			}
 		}
 		else
 		{
-			idle();
+			// Cancel any leftover autonomous walking and remain a practice target.
+			if (_state == State::WALK || _state == State::NATTACK)
+				idle();
 		}
 		return;
 	}
