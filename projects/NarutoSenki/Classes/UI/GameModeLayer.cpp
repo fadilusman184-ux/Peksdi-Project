@@ -200,7 +200,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "经典模式"};
 		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
-		modes[GameMode::Training] = {"训练模式", ""};
+		modes[GameMode::HardCore_4Vs4] = {"Training Mode", ""};
 		modes[GameMode::Boss] = {"Boss Mode", ""};
 		modes[GameMode::Clone] = {"Clone Mode", ""};
 		modes[GameMode::Deathmatch] = {"死亡竞赛 (3 VS 3)", ""};
@@ -211,7 +211,7 @@ void GameModeLayer::initModeData()
 		modes[GameMode::OneVsOne] = {"1 VS 1", ""};
 		modes[GameMode::Classic] = {"3 VS 3", "Classic Mode"};
 		modes[GameMode::FourVsFour] = {"5 VS 5", ""};
-		modes[GameMode::Training] = {"Training Mode", ""};
+		modes[GameMode::HardCore_4Vs4] = {"Training Mode", ""};
 		modes[GameMode::Boss] = {"Boss Mode", ""};
 		modes[GameMode::Clone] = {"Clone Mode", ""};
 		modes[GameMode::Deathmatch] = {"Deathmatch (3 VS 3)", ""};
@@ -261,7 +261,7 @@ void GameModeLayer::selectMode(GameMode mode)
 
 		s_GameMode = mode;
 		bool enableCustomSelect = false;
-		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::Training))
+		if (Cheats < kMaxCheats && (mode == GameMode::FourVsFour || mode == GameMode::HardCore_4Vs4))
 		{
 			enableCustomSelect = false;
 		}
