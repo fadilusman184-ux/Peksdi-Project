@@ -15,7 +15,7 @@ enum GameMode : uint32_t
 	// 5 VS 5
 	FourVsFour,
 	// 4 VS 4 (Disabled gears)
-	Training,
+	HardCore_4Vs4,
 	// 3 VS 1
 	Boss,
 	// 3 VS 3
@@ -51,6 +51,8 @@ struct GameData
 
 	bool use4v4SpawnLayout = false;
 	bool use5v5SpawnLayout = false;
+	// True only for the former Hardcore mode now used as Training Mode.
+	bool isTrainingMode = false;
 
 	Group playerGroup;
 };
