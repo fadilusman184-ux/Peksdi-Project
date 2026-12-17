@@ -4759,6 +4759,22 @@ void CharacterBase::setAI(float dt)
 
 void CharacterBase::doAI()
 {
+	auto layer = getGameLayer();
+	// Training's opposing COM is a stationary practice target. Do not start
+	// its AI scheduler, so it cannot walk, chase, or initiate attacks.
+	if (layer && layer->_isTrainingMode && isCom() &&
+		_group != layer->playerGroup)
+	{
+		_isAI = false;
+		if (_state != State::IDLE && _state != State::HURT &&
+			_state != State::KNOCKDOWN && _state != State::FLOAT &&
+			_state != State::AIRHURT && _state != State::DEAD)
+		{
+			idle();
+		}
+		return;
+	}
+
 	_isAI = true;
 	schedule(schedule_selector(CharacterBase::setAI), 0.1f);
 }

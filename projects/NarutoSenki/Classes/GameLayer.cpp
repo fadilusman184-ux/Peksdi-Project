@@ -88,9 +88,9 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 
 	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
 	float x;
-	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || _isTrainingMode)
+	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || layer->_isTrainingMode)
 	{
-		// Preserve the fixed, centered arena camera in 1vs1 and Boss modes.
+		// Preserve the fixed, centered arena camera in 1vs1, Boss, and Training modes.
 		x = mapPixelWidth / 2.0f;
 	}
 	else
