@@ -787,6 +787,41 @@ function SelectLayer:openMapSelect()
 
     local preview = nil
     local mapLabel = nil
+    -- Weather is a visual-only match option. Keep selection in Lua global so
+    -- GameLayer can read it after the character/map selection scene closes.
+    self._selectedWeather = self._selectedWeather or _G.selectedWeather or "NORMAL"
+    local weatherCfg = _G.WEATHER_SELECT or {}
+    local weatherTitle = CCLabelTTF:create(weatherCfg.title or "WEATHER", "Arial", 16)
+    local weatherX = (weatherCfg.x or 285) * width / 570
+    local weatherY = (weatherCfg.y or 112) * height / 320
+    weatherTitle:setPosition(weatherX, weatherY + 8)
+    layer:addChild(weatherTitle, 5)
+    local weatherNames = weatherCfg.options or { "NORMAL", "RAIN", "SNOW", "WIND" }
+    local weatherItems = {}
+    local function refreshWeatherLabels()
+        for i, item in ipairs(weatherItems) do
+            local selected = weatherNames[i] == self._selectedWeather
+            item:setColor(selected and ccc3(255, 220, 90) or ccc3(245, 245, 245))
+        end
+    end
+    local weatherMenuItems = {}
+    CCMenuItemFont:setFontSize(weatherCfg.font_size or 15)
+    for i, name in ipairs(weatherNames) do
+        local item = CCMenuItemFont:create(name)
+        item:registerScriptTapHandler(function()
+            self._selectedWeather = name
+            _G.selectedWeather = name
+            refreshWeatherLabels()
+        end)
+        table.insert(weatherMenuItems, item)
+        table.insert(weatherItems, item)
+    end
+    local weatherMenu = ui.newMenu(weatherMenuItems)
+    weatherMenu:alignItemsHorizontallyWithPadding(weatherCfg.spacing or 16)
+    weatherMenu:setPosition(weatherX, (weatherCfg.y or 112) * height / 320 - 16)
+    layer:addChild(weatherMenu, 8)
+    refreshWeatherLabels()
+
     local function refreshPreview()
         if preview then preview:removeFromParentAndCleanup(true) end
         if mapLabel then mapLabel:removeFromParentAndCleanup(true) end
@@ -794,13 +829,13 @@ function SelectLayer:openMapSelect()
         preview = display.newSprite(string.format('Maps/map_bg%d.png', self._selectedMapId))
         preview:setPosition(width / 2, height / 2 + 12)
         local size = preview:getContentSize()
-        local maxW, maxH = width * 0.72, height * 0.58
+        local maxW, maxH = width * 0.72, height * 0.42
         local scale = math.min(maxW / size.width, maxH / size.height)
         preview:setScale(scale)
         layer:addChild(preview, 3)
 
         mapLabel = CCLabelTTF:create(string.format('MAP %d / %d', self._selectedMapId, mapCount), 'Arial', 22)
-        mapLabel:setPosition(width / 2, 82)
+        mapLabel:setPosition(width / 2, 70)
         layer:addChild(mapLabel, 5)
     end
 
@@ -851,6 +886,7 @@ function SelectLayer:openMapSelect()
         image = '#start_btn.png',
         listener = function()
             local selected = self._selectedMapId or 1
+            _G.selectedWeather = self._selectedWeather or "NORMAL"
             self:setSelectedMap(selected)
             self._mapSelectLayer = nil
             self:onGameStart()
