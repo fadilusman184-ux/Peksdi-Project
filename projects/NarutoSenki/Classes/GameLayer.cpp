@@ -696,7 +696,7 @@ void GameLayer::initEffects()
         // Several separate translucent wisps, each with its own drift speed,
         // height and phase. Their X positions span the entire map.
         for (int i = 0; i < 14; ++i) {
-            Sprite *wisp = Sprite::create("Weather/rain_streak.png");
+            Sprite *wisp = Sprite::create("Weather/wind_fog.png");
             if (!wisp) continue;
             const float x = mapWidth * (i + 0.5f) / 14.0f;
             const float y = mapHeight * (0.25f + 0.55f * ((i * 7) % 13) / 13.0f);
