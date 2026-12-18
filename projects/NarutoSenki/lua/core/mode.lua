@@ -16,7 +16,7 @@ local gameMode = {
 	Clone = 5,
 	-- 3 VS 3
 	Deathmatch = 6,
-	-- 3 VS 3
+	-- Mushou / Survival Mode
 	RandomDeathmatch = 7,
 }
 
