@@ -372,6 +372,12 @@ void LoadLayer::onLoadFinish(float dt)
 	_hudLayer = HudLayer::create();
 
 	_gameLayer = GameLayer::create();
+	_gameLayer->setAnchorPoint(Vec2(0.0f, 0.0f));
+	// Preview 1/2/3 zoom the complete gameplay world (map, units and effects).
+	// HUD is a separate scene sibling and therefore stays at its normal size.
+	int cameraSize = UserDefault::sharedUserDefault()->getIntegerForKey("cameraSize", 1);
+	if (cameraSize < 1 || cameraSize > 3) cameraSize = 1;
+	_gameLayer->setScale(static_cast<float>(cameraSize));
 	_gameLayer->setHudLayer(_hudLayer);
 	_gameLayer->setTotalKills(0);
 	_gameLayer->setTotalTime(0);

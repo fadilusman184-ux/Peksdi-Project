@@ -51,6 +51,8 @@ public:
 	ActionButton *skill3Button;
 	ActionButton *skill4Button;
 	ActionButton *skill5Button;
+	ActionButton *recallButton;
+	CCLabelBMFont *recallCountdownLabel;
 
 	ActionButton *item1Button;
 	PROP_PTR(ActionButton, item2Button, Item2Button);

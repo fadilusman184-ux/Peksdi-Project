@@ -18,6 +18,23 @@ static float customHudScale(const char *key)
 {
     return MIN(10.0f, MAX(0.1f, UserDefault::sharedUserDefault()->getFloatForKey(key, 1.0f)));
 }
+
+// The Recall icon is read from lua/config.lua so it can be replaced without
+// editing C++. The frame name must exist in Resources/UI.plist.
+static string loadRecallImageFromConfig()
+{
+    string image = "Jiraiya_skill5.png";
+    lua_getL;
+    lua_getglobal(L, "RECALL_HUD");
+    if (lua_istable(L, -1))
+    {
+        lua_getfield(L, -1, "image");
+        if (lua_isstring(L, -1)) image = lua_tostring(L, -1);
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+    return image;
+}
 #include "MyUtils/CCShake.h"
 
 MiniIcon::MiniIcon()
@@ -108,6 +125,8 @@ HudLayer::HudLayer()
 	skill1Button = nullptr;
 	skill2Button = nullptr;
 	skill3Button = nullptr;
+	recallButton = nullptr;
+	recallCountdownLabel = nullptr;
 	gearMenuSprite = nullptr;
 	reportSprite = nullptr;
 	hpLabel = nullptr;
@@ -415,6 +434,18 @@ void HudLayer::initHeroInterface()
 	skill5Button->setABType(OUGIS2);
 	uiBatch->addChild(skill5Button);
 
+	// Recall is an independent HUD action and does not replace Skill 1-5.
+	recallButton = ActionButton::create(loadRecallImageFromConfig());
+	recallButton->setDelegate(this);
+	recallButton->setABType(Recall);
+	recallButton->setCD(0);
+	uiBatch->addChild(recallButton);
+	recallCountdownLabel = CCLabelBMFont::create("", Fonts::Default);
+	recallCountdownLabel->setScale(0.55f);
+	recallCountdownLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
+	recallCountdownLabel->setVisible(false);
+	addChild(recallCountdownLabel, 6000);
+
 	// init Item
 	item1Button = ActionButton::create("item1.png");
 	if (getGameLayer()->_isHardCoreGame)
@@ -466,6 +497,7 @@ void HudLayer::initHeroInterface()
 	skill3Button->setPosition(Vec2(winWidth - 44, 8 + nAttackButton->getContentSize().height + 8));
 	skill4Button->setPosition(Vec2(skill1Button->getPositionX() - skill4Button->getContentSize().width - 8, 2));
 	skill5Button->setPosition(Vec2(skill4Button->getPositionX() - skill5Button->getContentSize().width - 8, 2));
+	recallButton->setPosition(Vec2(skill5Button->getPositionX(), skill5Button->getContentSize().height + 10));
 
 	item1Button->setPosition(Vec2(8, skill3Button->getPositionY() + skill3Button->getContentSize().height));
 	item2Button->setPosition(Vec2(winWidth - 44, skill3Button->getPositionY() + skill3Button->getContentSize().height + 8));
@@ -490,6 +522,7 @@ void HudLayer::initHeroInterface()
 	skill4Button->setPosition(Vec2(winWidth / 2 + width + 8, 2));
 	skill4Button->setScale(DESKTOP_UI_SCALE);
 	skill5Button->setPosition(Vec2(winWidth / 2 + (width + 8) * 2, 2));
+	recallButton->setPosition(Vec2(skill5Button->getPositionX(), skill5Button->getContentSize().height + 10));
 	skill5Button->setScale(DESKTOP_UI_SCALE);
 
 	item1Button->setScale(DESKTOP_UI_SCALE);
@@ -540,6 +573,7 @@ void HudLayer::initHeroInterface()
     applyButton(skill3Button, "skill3", skillScale);
     applyButton(skill4Button, "skill4", skillScale);
     applyButton(skill5Button, "skill5", skillScale);
+    applyButton(recallButton, "recall", skillScale);
     applyButton(item1Button, "ramen", controlScale);
     if (_joyStick)
     {

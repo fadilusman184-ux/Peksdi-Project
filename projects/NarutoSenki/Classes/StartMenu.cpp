@@ -617,6 +617,18 @@ public:
         addPreview("skill3", skillFrames[2], SkillMode, Vec2(skill3Pos.x / W, skill3Pos.y / H), 1.0f);
         addPreview("skill4", skillFrames[3], SkillMode, Vec2(skill4Pos.x / W, skill4Pos.y / H), 1.0f);
         addPreview("skill5", skillFrames[4], SkillMode, Vec2(skill5Pos.x / W, skill5Pos.y / H), 1.0f);
+        // Recall is a separate movable icon, edited in the same Skill tab.
+        std::string recallFrame = "Jiraiya_skill5.png";
+        lua_getL;
+        lua_getglobal(L, "RECALL_HUD");
+        if (lua_istable(L, -1))
+        {
+            lua_getfield(L, -1, "image");
+            if (lua_isstring(L, -1)) recallFrame = lua_tostring(L, -1);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        addPreview("recall", recallFrame.c_str(), SkillMode, Vec2(skill5Pos.x / W, (skill5Pos.y + s5.height + 10.0f) / H), 1.0f);
         // These are the actual active gear skill UI frames used in gameplay:
         // log, Japanese blue skill, and kunai. Exclude gearbg equip circles.
         addPreview("activegear1", "item2.png", ActiveGearMode, Vec2(activeGear1Pos.x / W, activeGear1Pos.y / H), 1.0f);

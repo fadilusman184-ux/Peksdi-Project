@@ -4093,6 +4093,8 @@ void CharacterBase::walk(Vec2 direction)
 
 bool CharacterBase::hurt()
 {
+	if (isPlayer() && getGameLayer() && getGameLayer()->isRecallActive())
+		getGameLayer()->cancelRecall();
 	if (_state != State::SATTACK &&
 		_state != State::JUMP &&
 		_state != State::OATTACK &&
@@ -4154,6 +4156,8 @@ bool CharacterBase::hurt()
 
 bool CharacterBase::hardHurt(int delayTime, bool isHurtAction, bool isCatch, bool isStick, bool isStun)
 {
+	if (isPlayer() && getGameLayer() && getGameLayer()->isRecallActive())
+		getGameLayer()->cancelRecall();
 	if ((_state != State::JUMP || isStick) &&
 		_state != State::O2ATTACK &&
 		(_state != State::FLOAT || isStick) &&

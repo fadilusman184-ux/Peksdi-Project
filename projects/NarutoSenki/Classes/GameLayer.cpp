@@ -88,18 +88,20 @@ void BattleRuntimeSystem::updateViewPoint(GameLayer *layer) const
 		return;
 
 	const float mapPixelWidth = layer->currentMap->getMapSize().width * layer->currentMap->getTileSize().width;
+	const float zoom = MAX(1.0f, layer->getScaleX());
+	const float halfViewWorld = winSize.width / (2.0f * zoom);
 	float x;
 	if (getGameMode() == GameMode::OneVsOne || getGameMode() == GameMode::Boss || layer->_isTrainingMode)
 	{
-		// Preserve the fixed, centered arena camera in 1vs1, Boss, and Training modes.
+		// Keep the duel arena centered in world coordinates at every preview zoom.
 		x = mapPixelWidth / 2.0f;
 	}
 	else
 	{
-		x = MAX(playerPoint.x, winSize.width / 2.0f);
-		x = MIN(x, MAX(winSize.width / 2.0f, mapPixelWidth - winSize.width / 2.0f));
+		x = MAX(playerPoint.x, halfViewWorld);
+		x = MIN(x, MAX(halfViewWorld, mapPixelWidth - halfViewWorld));
 	}
-	const Vec2 targetPosition(winSize.width / 2.0f - x, 0.0f);
+	const Vec2 targetPosition(winSize.width / 2.0f - x * zoom, 0.0f);
 	const Vec2 smoothPosition = ccpLerp(layer->getPosition(), targetPosition, 0.12f);
 
 	// Existing Ougi hit shake is kept; add only a very small camera-layer jitter.
@@ -894,13 +896,71 @@ void GameLayer::JoyStickUpdate(Vec2 direction)
 {
 	if (!ougisChar)
 	{
-		// CCLOG("x:%f,y:%f",direction.x,direction.y);
+		if (_recallActive && direction.length() > 0.05f)
+			cancelRecall();
 		currentPlayer->walk(direction);
+	}
+}
+
+void GameLayer::beginRecall()
+{
+	if (!currentPlayer || currentPlayer->getState() == State::DEAD || _isGameOver || _isExiting)
+		return;
+	// A second press restarts the five-second channel instead of applying cooldown.
+	_recallActive = true;
+	_recallElapsed = 0.0f;
+	_isAttackButtonRelease = true;
+	currentPlayer->stopAllActions();
+	currentPlayer->idle();
+	if (_hudLayer && _hudLayer->recallCountdownLabel)
+	{
+		_hudLayer->recallCountdownLabel->setString("5");
+		_hudLayer->recallCountdownLabel->setVisible(true);
+		if (_hudLayer->recallButton)
+			_hudLayer->recallCountdownLabel->setPosition(_hudLayer->recallButton->getPosition() + Vec2(_hudLayer->recallButton->getContentSize().width * 0.5f, _hudLayer->recallButton->getContentSize().height + 5.0f));
+	}
+	unschedule(schedule_selector(GameLayer::updateRecall));
+	schedule(schedule_selector(GameLayer::updateRecall), 0.05f);
+}
+
+void GameLayer::cancelRecall()
+{
+	if (!_recallActive) return;
+	_recallActive = false;
+	unschedule(schedule_selector(GameLayer::updateRecall));
+	if (_hudLayer && _hudLayer->recallCountdownLabel)
+		_hudLayer->recallCountdownLabel->setVisible(false);
+}
+
+void GameLayer::updateRecall(float dt)
+{
+	if (!_recallActive || !currentPlayer || currentPlayer->getState() == State::DEAD)
+	{ cancelRecall(); return; }
+	_recallElapsed += dt;
+	const int remaining = MAX(0, 5 - static_cast<int>(_recallElapsed));
+	if (_hudLayer && _hudLayer->recallCountdownLabel)
+		_hudLayer->recallCountdownLabel->setString(format("{}", remaining).c_str());
+	if (_recallElapsed >= 5.0f)
+	{
+		_recallActive = false;
+		unschedule(schedule_selector(GameLayer::updateRecall));
+		currentPlayer->stopAllActions();
+		currentPlayer->setPosition(currentPlayer->getSpawnPoint());
+		reorderChild(currentPlayer, -static_cast<int>(currentPlayer->getPositionY()));
+		currentPlayer->idle();
+		if (_hudLayer && _hudLayer->recallCountdownLabel)
+			_hudLayer->recallCountdownLabel->setVisible(false);
 	}
 }
 
 void GameLayer::attackButtonClick(ABType type)
 {
+	if (type == Recall)
+	{
+		beginRecall();
+		return;
+	}
+	if (_recallActive) cancelRecall();
 	if (type == NAttack)
 	{
 		_isAttackButtonRelease = false;

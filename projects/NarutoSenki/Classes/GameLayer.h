@@ -113,6 +113,10 @@ public:
 	void addFlog(float dt);
 
 	void attackButtonClick(ABType type);
+	void beginRecall();
+	void cancelRecall();
+	void updateRecall(float dt);
+	bool isRecallActive() const { return _recallActive; }
 	void gearButtonClick(GearType type);
 	void attackButtonRelease();
 
@@ -149,6 +153,8 @@ public:
 	void cleanupAfterReturn(float dt);
 
 	bool _isSurrender;
+	bool _recallActive = false;
+	float _recallElapsed = 0.0f;
 
 	bool _enableGear;
 	bool _isOugis2Game;

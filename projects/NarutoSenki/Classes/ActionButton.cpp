@@ -175,7 +175,13 @@ bool ActionButton::isCanClick()
 		else
 		{
 			// isSkillFinish consider the AttackAction is done or not to prevent the skill invalid release
-			if (_abType == Item1)
+			if (_abType == Recall)
+			{
+				// Recall intentionally has no cooldown; pressing again restarts its cast.
+				return !_delegate->ougisLayer && getGameLayer()->currentPlayer &&
+					getGameLayer()->currentPlayer->getState() != State::DEAD;
+			}
+			else if (_abType == Item1)
 			{
 				if (!_delegate->ougisLayer && getTimeCount() == 0 && !_isLock && getGameLayer()->currentPlayer->getState() != State::DEAD)
 				{
