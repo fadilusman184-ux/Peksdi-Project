@@ -413,11 +413,12 @@ void GameLayer::initHeros()
 	if (getGameMode() == GameMode::Boss)
 		initGard();
 
-	// Duel modes have no towers. Every other mode keeps the original setup.
-	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss && !_isTrainingMode)
+	// Respect each mode's tower settings. Mushou disables both teams' towers,
+	// while modes with the default settings retain their original setup.
+	auto modeHandler = getGameModeHandler();
+	if (getGameMode() != GameMode::OneVsOne && getGameMode() != GameMode::Boss &&
+		!_isTrainingMode && (modeHandler->enableKonohaTowers || modeHandler->enableAkatsukiTowers))
 	{
-		// Tower HP bar color depends on currentPlayer group, so towers must be
-		// initialized after at least one hero/player is created.
 		initTower();
 	}
 
@@ -513,14 +514,24 @@ void GameLayer::addFlog(float dt)
 
 	auto KonohaFlogName = kName;
 	auto AkatsukiFlogName = aName;
+	const bool isMushouMode = getGameMode() == GameMode::RandomDeathmatch;
+	// In Mushou, spawn only the opposing team's minions. The player's own
+	// minions are omitted so every wave pressures the player directly.
+	const bool spawnKonohaFlogs = !isMushouMode ||
+		(currentPlayer && currentPlayer->getGroup() != Group::Konoha);
+	const bool spawnAkatsukiFlogs = !isMushouMode ||
+		(currentPlayer && currentPlayer->getGroup() != Group::Akatsuki);
 
 	int i;
 	Flog *flog;
 	float mainPosY;
+	if (spawnKonohaFlogs)
 	for (i = 0; i < kFlogCount; i++)
 	{
 		flog = Flog::create();
 		flog->setID(KonohaFlogName, Role::Flog, Group::Konoha);
+		if (isMushouMode)
+			flog->setNAttackValue(flog->getNAttackValue() * 3);
 		if (i < kFlogCount / 2)
 			mainPosY = (5.5 - i / 1.5) * 32;
 		else
@@ -534,10 +545,13 @@ void GameLayer::addFlog(float dt)
 		addChild(flog, -int(flog->getPositionY()));
 	}
 
+	if (spawnAkatsukiFlogs)
 	for (i = 0; i < kFlogCount; i++)
 	{
 		flog = Flog::create();
 		flog->setID(AkatsukiFlogName, Role::Flog, Group::Akatsuki);
+		if (isMushouMode)
+			flog->setNAttackValue(flog->getNAttackValue() * 3);
 		if (i < kFlogCount / 2)
 			mainPosY = (5.5 - i / 1.5) * 32;
 		else
