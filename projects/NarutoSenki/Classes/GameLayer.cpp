@@ -631,8 +631,9 @@ void GameLayer::initTower()
 
 void GameLayer::initEffects()
 {
-    // Optional visual-only weather selected in Map Select. It is deliberately
-    // isolated from character, AI, damage, movement and HUD systems.
+    // Weather is emitted across the full TMX map width. Each lane has its own
+    // emitter and motion values, so the effect is tiled by independent motion,
+    // never stretched as one full-screen image.
     string weather = "NORMAL";
     lua_State *luaState = LuaEngine::defaultEngine()->getLuaStack()->getLuaState();
     if (luaState) {
@@ -640,22 +641,77 @@ void GameLayer::initEffects()
         if (lua_isstring(luaState, -1)) weather = lua_tostring(luaState, -1);
         lua_pop(luaState, 1);
     }
-    if (weather == "RAIN") {
-        CCParticleRain *rain = CCParticleRain::create();
-        if (rain) { rain->setPosition(Vec2(winSize.width * 0.5f, winSize.height)); addChild(rain, 10000); }
-    } else if (weather == "SNOW") {
-        CCParticleSnow *snow = CCParticleSnow::create();
-        if (snow) { snow->setPosition(Vec2(winSize.width * 0.5f, winSize.height)); addChild(snow, 10000); }
+
+    float mapWidth = winSize.width;
+    float mapHeight = winSize.height;
+    if (currentMap) {
+        mapWidth = MAX(winSize.width, currentMap->getMapSize().width * currentMap->getTileSize().width);
+        mapHeight = MAX(winSize.height, currentMap->getMapSize().height * currentMap->getTileSize().height);
+    }
+    const int weatherLanes = 4;
+    const float laneWidth = mapWidth / weatherLanes;
+
+    if (weather == "RAIN" || weather == "SNOW") {
+        const char *texturePath = weather == "RAIN"
+            ? "Weather/rain_streak.png" : "Weather/snowflake.png";
+        CCTexture2D *weatherTexture = CCTextureCache::sharedTextureCache()->addImage(texturePath);
+        for (int lane = 0; lane < weatherLanes; ++lane) {
+            const float laneCenter = laneWidth * (lane + 0.5f);
+            if (weather == "RAIN") {
+                CCParticleRain *rain = CCParticleRain::createWithTotalParticles(420);
+                if (!rain) continue;
+                if (weatherTexture) rain->setTexture(weatherTexture);
+                rain->setPosition(Vec2(laneCenter, mapHeight + 18.0f));
+                rain->setPosVar(Vec2(laneWidth * 0.52f, 0.0f));
+                rain->setEmissionRate(34.0f);
+                rain->setLife(3.7f);
+                rain->setLifeVar(0.45f);
+                rain->setStartSize(13.0f);
+                rain->setStartSizeVar(4.0f);
+                rain->setSpeed(165.0f + lane * 14.0f);
+                rain->setSpeedVar(35.0f);
+                rain->setAngle(-83.0f + lane * 5.0f);
+                rain->setAngleVar(8.0f);
+                addChild(rain, 10000);
+            } else {
+                CCParticleSnow *snow = CCParticleSnow::createWithTotalParticles(360);
+                if (!snow) continue;
+                if (weatherTexture) snow->setTexture(weatherTexture);
+                snow->setPosition(Vec2(laneCenter, mapHeight + 24.0f));
+                snow->setPosVar(Vec2(laneWidth * 0.55f, 0.0f));
+                snow->setEmissionRate(24.0f);
+                snow->setLife(17.0f);
+                snow->setLifeVar(5.0f);
+                snow->setStartSize(11.0f);
+                snow->setStartSizeVar(5.0f);
+                snow->setSpeed(18.0f + lane * 3.0f);
+                snow->setSpeedVar(9.0f);
+                snow->setGravity(Vec2((lane % 2 == 0) ? 5.0f : -5.0f, -2.0f));
+                snow->setAngle(-90.0f);
+                snow->setAngleVar(24.0f);
+                addChild(snow, 10000);
+            }
+        }
     } else if (weather == "WIND") {
-        Sprite *fog = Sprite::create("Weather/wind_fog.png");
-        if (fog) {
-            fog->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.52f));
-            fog->setScaleX(winSize.width / fog->getContentSize().width * 1.25f);
-            fog->setScaleY(winSize.height / fog->getContentSize().height * 1.25f);
-            fog->setOpacity(72);
-            addChild(fog, 10000);
-            auto drift = Sequence::create(MoveBy::create(5.0f, Vec2(26, 0)), MoveBy::create(5.0f, Vec2(-26, 0)), nullptr);
-            fog->runAction(RepeatForever::create(drift));
+        // Several separate translucent wisps, each with its own drift speed,
+        // height and phase. Their X positions span the entire map.
+        for (int i = 0; i < 14; ++i) {
+            Sprite *wisp = Sprite::create("Weather/rain_streak.png");
+            if (!wisp) continue;
+            const float x = mapWidth * (i + 0.5f) / 14.0f;
+            const float y = mapHeight * (0.25f + 0.55f * ((i * 7) % 13) / 13.0f);
+            wisp->setPosition(Vec2(x, y));
+            wisp->setRotation(90.0f + (i % 3 - 1) * 9.0f);
+            wisp->setScale(0.34f + (i % 4) * 0.12f);
+            wisp->setOpacity(38 + (i % 4) * 12);
+            addChild(wisp, 9000 + (i % 3));
+            const float travel = 95.0f + (i % 5) * 24.0f;
+            const float duration = 3.8f + (i % 4) * 1.1f;
+            auto drift = Sequence::create(
+                MoveBy::create(duration, Vec2(travel, (i % 2 == 0) ? 7.0f : -7.0f)),
+                MoveBy::create(duration * 1.08f, Vec2(-travel, (i % 2 == 0) ? -7.0f : 7.0f)),
+                nullptr);
+            wisp->runAction(RepeatForever::create(drift));
         }
     }
 
