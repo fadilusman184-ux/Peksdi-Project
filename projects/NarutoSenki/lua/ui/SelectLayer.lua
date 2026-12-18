@@ -13,8 +13,7 @@ function SelectLayer:init()
         self.is3v3Mode = false
         self.is4v4Mode = false
     else
-        self.is3v3Mode = self.mode == GameMode.Classic or self.mode ==
-                             GameMode.RandomDeathmatch
+        self.is3v3Mode = self.mode == GameMode.Classic
         self.is4v4Mode = self.mode == GameMode.FourVsFour or self.mode ==
                              GameMode.HardCore_4Vs4
     end
