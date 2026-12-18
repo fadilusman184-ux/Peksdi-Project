@@ -830,7 +830,7 @@ void StartMenu::showOptionsLayer()
         lua_pop(L, 1);
     }
     if (!background.empty()) {
-        Sprite *bg = Sprite::create(background);
+        Sprite *bg = Sprite::create(background.c_str());
         if (bg) { bg->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.5f)); bg->setScale(std::max(winSize.width / bg->getContentSize().width, winSize.height / bg->getContentSize().height)); optionsLayer->addChild(bg, 0); }
     } else {
         Sprite *panel = Sprite::createWithSpriteFrameName("confirm_bg.png");
