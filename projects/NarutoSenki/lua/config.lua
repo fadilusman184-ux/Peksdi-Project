@@ -27,7 +27,7 @@ CREDIT_BACKGROUND = {
 -- Coordinates use the design resolution 570x320; origin is bottom-left.
 -- Change x/y to move each image. One 'scale' value resizes width and height together (X and Y).
 -- scale = 1.0 normal, 1.5 larger, 0.5 smaller. The same scale is applied to X and Y.
--- Array order: 1 VS 1, Classic, 5 VS 5, Hardcore, Boss, Clone, Deathmatch, Random Deathmatch.
+-- Array order: 1 VS 1, Classic, 5 VS 5, Hardcore, Boss, Clone, Deathmatch, Mushou Mode.
 MODE_IMAGE_LAYOUT = {
     { image = 'GameMode/1.png', x = 105, y = 252.5, scale = 1.0 }, -- 1 VS 1
     { image = 'GameMode/2.png', x = 105, y = 190.0, scale = 1.0 }, -- Classic
@@ -36,7 +36,7 @@ MODE_IMAGE_LAYOUT = {
     { image = 'GameMode/5.png', x = 285, y = 190.0, scale = 1.0 }, -- Boss
     { image = 'GameMode/6.png', x = 370, y = 190.0, scale = 1.0 }, -- Clone
     { image = 'GameMode/7.png', x = 465, y = 237.0, scale = 1.0 }, -- Deathmatch
-    { image = 'GameMode/8.png', x = 465, y = 143.0, scale = 1.0}, -- Random Deathmatch
+    { image = 'GameMode/8.png', x = 465, y = 143.0, scale = 1.0}, -- Mushou Mode
 }
 
 
