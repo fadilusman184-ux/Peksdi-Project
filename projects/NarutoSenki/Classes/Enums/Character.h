@@ -72,6 +72,7 @@ enum ABType : uint8_t
 	SKILL3,
 	OUGIS1,
 	OUGIS2,
+	Recall,
 };
 
 // declare GearButton
