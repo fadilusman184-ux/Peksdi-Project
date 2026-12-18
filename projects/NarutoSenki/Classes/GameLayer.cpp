@@ -896,7 +896,7 @@ void GameLayer::JoyStickUpdate(Vec2 direction)
 {
 	if (!ougisChar)
 	{
-		if (_recallActive && direction.length() > 0.05f)
+		if (_recallActive && ((direction.x * direction.x + direction.y * direction.y) > 0.0025f))
 			cancelRecall();
 		currentPlayer->walk(direction);
 	}
