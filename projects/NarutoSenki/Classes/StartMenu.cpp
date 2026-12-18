@@ -797,56 +797,78 @@ void StartMenu::showOptionsLayer()
     if (optionsLayer) return;
     optionsLayer = Layer::create();
 
-    // Reuse the existing Menu.plist confirmation panel resource.
-    Sprite *panel = Sprite::createWithSpriteFrameName("confirm_bg.png");
-    if (panel)
-    {
-        panel->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.5f));
-        panel->setScaleX(winSize.width / panel->getContentSize().width * 0.94f);
-        panel->setScaleY(winSize.height / panel->getContentSize().height * 0.90f);
+    // OPTIONS_LAYOUT is read from lua/config.lua. Coordinates use 570x320.
+    struct OptionItem { std::string text; std::string image; float x, y, size, scale; };
+    auto readOption = [](const char *key, const char *defaultText, float dx, float dy, float ds) {
+        OptionItem out; out.text = defaultText; out.image = ""; out.x = dx; out.y = dy; out.size = ds; out.scale = 1.0f;
+        lua_State *L = LuaEngine::defaultEngine()->getLuaStack()->getLuaState();
+        if (!L) return out;
+        lua_getglobal(L, "OPTIONS_LAYOUT");
+        if (lua_istable(L, -1)) {
+            lua_getfield(L, -1, key);
+            if (lua_istable(L, -1)) {
+                lua_getfield(L, -1, "text"); if (lua_isstring(L, -1)) out.text = lua_tostring(L, -1); lua_pop(L, 1);
+                lua_getfield(L, -1, "image"); if (lua_isstring(L, -1)) out.image = lua_tostring(L, -1); lua_pop(L, 1);
+                lua_getfield(L, -1, "x"); if (lua_isnumber(L, -1)) out.x = (float)lua_tonumber(L, -1); lua_pop(L, 1);
+                lua_getfield(L, -1, "y"); if (lua_isnumber(L, -1)) out.y = (float)lua_tonumber(L, -1); lua_pop(L, 1);
+                lua_getfield(L, -1, "size"); if (lua_isnumber(L, -1)) out.size = (float)lua_tonumber(L, -1); lua_pop(L, 1);
+                lua_getfield(L, -1, "scale"); if (lua_isnumber(L, -1)) out.scale = (float)lua_tonumber(L, -1); lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        return out;
+    };
+    auto pos = [](const OptionItem &v) { return Vec2(v.x * winSize.width / 570.0f, v.y * winSize.height / 320.0f); };
+    auto addLabel = [&](const char *key, const char *fallback, float x, float y, float size, SEL_MenuHandler handler) {
+        OptionItem v = readOption(key, fallback, x, y, size);
+        auto label = CCLabelTTF::create(v.text.c_str(), FONT_NAME, v.size);
+        label->setScale(v.scale);
+        auto item = CCMenuItemLabel::create(label, this, handler);
+        item->setPosition(pos(v));
+        auto menu = Menu::create(item, nullptr); menu->setPosition(Vec2::ZERO);
+        optionsLayer->addChild(menu, 5);
+        return label;
+    };
+
+    OptionItem bg = readOption("background", "", 285, 160, 1);
+    Sprite *panel = nullptr;
+    if (!bg.image.empty()) panel = Sprite::create(bg.image.c_str());
+    if (!panel) panel = Sprite::createWithSpriteFrameName("confirm_bg.png");
+    if (panel) {
+        panel->setPosition(pos(bg));
+        panel->setScaleX(winSize.width / panel->getContentSize().width * 0.94f * bg.scale);
+        panel->setScaleY(winSize.height / panel->getContentSize().height * 0.90f * bg.scale);
         optionsLayer->addChild(panel, 0);
     }
 
-    auto title = CCLabelTTF::create("OPTIONS", FONT_NAME, 27);
-    title->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.91f));
-    optionsLayer->addChild(title, 2);
+    OptionItem title = readOption("title", "OPTIONS", 285, 291, 27);
+    auto titleLabel = CCLabelTTF::create(title.text.c_str(), FONT_NAME, title.size);
+    titleLabel->setPosition(pos(title)); titleLabel->setScale(title.scale); optionsLayer->addChild(titleLabel, 2);
 
-    auto cameraButtonLabel = CCLabelTTF::create("CAMERA SIZE", FONT_NAME, 18);
-    auto cameraButton = CCMenuItemLabel::create(cameraButtonLabel, this, menu_selector(StartMenu::onCameraSetting));
-    cameraButton->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.78f));
-    auto cameraMenu = Menu::create(cameraButton, nullptr);
-    cameraMenu->setPosition(ccp(0, 0));
-    optionsLayer->addChild(cameraMenu, 5);
+    addLabel("camera", "CAMERA SIZE", 142, 250, 18, menu_selector(StartMenu::onCameraSetting));
+    addLabel("custom_hud", "CUSTOM HUD", 142, 218, 18, menu_selector(StartMenu::onOpenCustomHud));
+    OptionItem preview = readOption("preview", "PREVIEW SETTING", 400, 176, 28);
+    auto previewTitle = CCLabelTTF::create(preview.text.c_str(), FONT_NAME, preview.size);
+    previewTitle->setPosition(pos(preview)); previewTitle->setScale(preview.scale); optionsLayer->addChild(previewTitle, 3);
 
-    auto customHudLabel = CCLabelTTF::create("CUSTOM HUDR", FONT_NAME, 18);
-    auto customHudItem = CCMenuItemLabel::create(customHudLabel, this, menu_selector(StartMenu::onOpenCustomHud));
-    customHudItem->setPosition(Vec2(winSize.width * 0.25f, winSize.height * 0.68f));
-    auto customHudMenu = Menu::create(customHudItem, nullptr);
-    customHudMenu->setPosition(Vec2(0, 0));
-    optionsLayer->addChild(customHudMenu, 5);
+    OptionItem camera = readOption("camera_preview", "", 400, 48, 24);
+    cameraPreviewLabel = CCLabelTTF::create("", FONT_NAME, camera.size);
+    cameraPreviewLabel->setPosition(pos(camera)); cameraPreviewLabel->setScale(camera.scale); optionsLayer->addChild(cameraPreviewLabel, 3);
 
-    auto previewTitle = CCLabelTTF::create("PREVIEW SETTING", FONT_NAME, 28);
-    previewTitle->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.55f));
-    optionsLayer->addChild(previewTitle, 3);
-
-    cameraPreviewLabel = CCLabelTTF::create("", FONT_NAME, 24);
-    cameraPreviewLabel->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.15f));
-    optionsLayer->addChild(cameraPreviewLabel, 3);
-
-    auto startLabel = CCLabelTTF::create("START", FONT_NAME, 20);
-    auto startItem = CCMenuItemLabel::create(startLabel, this, menu_selector(StartMenu::onOptionsStart));
-    auto returnLabel = CCLabelTTF::create("RETURN", FONT_NAME, 20);
-    auto returnItem = CCMenuItemLabel::create(returnLabel, this, menu_selector(StartMenu::onOptionsReturn));
-    auto bottomMenu = Menu::create(startItem, returnItem, nullptr);
-    bottomMenu->alignItemsHorizontallyWithPadding(55.0f);
-    bottomMenu->setPosition(Vec2(winSize.width * 0.70f, winSize.height * 0.07f));
-    optionsLayer->addChild(bottomMenu, 5);
+    auto addBottom = [&](const char *key, const char *fallback, SEL_MenuHandler handler) {
+        OptionItem v = readOption(key, fallback, 0, 22, 20);
+        auto label = CCLabelTTF::create(v.text.c_str(), FONT_NAME, v.size);
+        label->setScale(v.scale);
+        auto item = CCMenuItemLabel::create(label, this, handler); item->setPosition(pos(v));
+        auto menu = Menu::create(item, nullptr); menu->setPosition(Vec2::ZERO); optionsLayer->addChild(menu, 5);
+    };
+    addBottom("start", "START", menu_selector(StartMenu::onOptionsStart));
+    addBottom("return", "RETURN", menu_selector(StartMenu::onOptionsReturn));
 
     addChild(optionsLayer, 901);
     updateCameraPreview();
-
-    if (optionsFadeLayer)
-    {
+    if (optionsFadeLayer) {
         auto fade = optionsFadeLayer;
         fade->runAction(Sequence::create(CCFadeTo::create(0.18f, 0), CallFunc::create([this, fade]() {
             if (fade && fade->getParent()) fade->removeFromParent();

@@ -1,4 +1,5 @@
 #include "Defines.h"
+#include "CCLuaEngine.h"
 #include <utility>
 #include "CharacterBase.h"
 #include "GameLayer.h"
@@ -630,6 +631,34 @@ void GameLayer::initTower()
 
 void GameLayer::initEffects()
 {
+    // Optional visual-only weather selected in Map Select. It is deliberately
+    // isolated from character, AI, damage, movement and HUD systems.
+    string weather = "NORMAL";
+    lua_State *luaState = LuaEngine::defaultEngine()->getLuaStack()->getLuaState();
+    if (luaState) {
+        lua_getglobal(luaState, "selectedWeather");
+        if (lua_isstring(luaState, -1)) weather = lua_tostring(luaState, -1);
+        lua_pop(luaState, 1);
+    }
+    if (weather == "RAIN") {
+        CCParticleRain *rain = CCParticleRain::create();
+        if (rain) { rain->setPosition(Vec2(winSize.width * 0.5f, winSize.height)); addChild(rain, 10000); }
+    } else if (weather == "SNOW") {
+        CCParticleSnow *snow = CCParticleSnow::create();
+        if (snow) { snow->setPosition(Vec2(winSize.width * 0.5f, winSize.height)); addChild(snow, 10000); }
+    } else if (weather == "WIND") {
+        Sprite *fog = Sprite::create("Weather/wind_fog.png");
+        if (fog) {
+            fog->setPosition(Vec2(winSize.width * 0.5f, winSize.height * 0.52f));
+            fog->setScaleX(winSize.width / fog->getContentSize().width * 1.25f);
+            fog->setScaleY(winSize.height / fog->getContentSize().height * 1.25f);
+            fog->setOpacity(72);
+            addChild(fog, 10000);
+            auto drift = Sequence::create(MoveBy::create(5.0f, Vec2(26, 0)), MoveBy::create(5.0f, Vec2(-26, 0)), nullptr);
+            fog->runAction(RepeatForever::create(drift));
+        }
+    }
+
 	addMatchSpritesOnce("Effects/SkillEffect.plist");
 	skillEffectBatch = SpriteBatchNode::create("Effects/SkillEffect.png");
 	addChild(skillEffectBatch, kSkillEffectOrder);
